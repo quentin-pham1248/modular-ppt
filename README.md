@@ -14,23 +14,31 @@ Xây dựng bằng **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, 
   - Điều chỉnh tỷ lệ kích thước linh hoạt theo các mức **`0.25×`, `0.5×`, `1×`, `1.5×`, `2×`, `3×`, `4×`, `5×`**, thêm tối đa 4 ô cùng cấp, hoặc gộp lại về 1 ô mà không làm mất nội dung.
   - Vẫn giữ tương thích ngược với các bố cục nhiều cấu phần cũ (`2 Columns`, `3 Columns`, `4 Columns`, `2×2 Grid`, `Hero Left/Right/Top/Bottom`) kèm nút chuyển về 1 ô bất cứ lúc nào.
 
-- **12 thành phần mô-đun (xếp theo thứ tự A–Z)**
-  1. **Badges** — nhãn trạng thái theo tông màu
-  2. **Big Icon** — biểu tượng lớn kèm chú thích tùy chọn (`md`, `lg`, `xl`)
-  3. **Callout** — hộp kết luận / khuyến nghị nổi bật (`info`, `success`, `warning`, `danger`)
-  4. **Chart** — biểu đồ PowerPoint native (`bar`, `hbar`, `line`, `pie`, `donut`), chỉnh sửa số liệu trực tiếp trong PowerPoint
-  5. **Divider** — đường phân cách có nhãn tùy chọn (`left` / `center`)
-  6. **Icon + Label** — icon kèm tiêu đề/mô tả, hỗ trợ **ẩn/hiện icon (`Show icon`)** và căn lề **`Left / Center / Right`**
-  7. **Image** — tải ảnh PNG/JPG/WebP/SVG kèm chế độ `contain` / `cover` và chú thích
-  8. **KPI Card** — chỉ số, đơn vị, nhãn, căn lề **`Left / Center / Right`** và tùy chọn **ẩn dòng xu hướng (`Up / Down / Flat / Hidden`)**
-  9. **Mini Steps** — quy trình 2–5 bước chạy ngang hoặc xếp dọc
-  10. **Progress Bar** — thanh tiến độ theo tông màu
-  11. **Table** — bảng dữ liệu chỉnh sửa hàng/cột linh hoạt
-  12. **Text** — danh sách gạch đầu dòng hoặc đoạn văn ngắn (`sm`, `md`, `lg`)
+- **Quản lý viền & căn chỉnh trong cell**
+  - Bật/tắt nhanh **`Layout border`**, **`Cell borders`** (toàn bộ ô con) và **`Border on / off`** riêng cho từng cell.
+  - Tùy chỉnh **`Content Position`** bên trong từng cell: căn ngang **`Left / Center / Right`** và căn dọc **`Top / Middle / Bottom`**.
+  - **Click trực tiếp vào component trên canvas** để Slide Inspector tự động cuộn mượt thẳng tới đúng khung định dạng của component đó (kèm viền highlight nhẹ).
 
-- **Kiểu khung & Xem trước trực quan**
-  - Mỗi ô hỗ trợ 2 kiểu khung: **`Card`** và **`Tinted`**, tùy chọn ẩn/hiện tiêu đề, kéo-thả sắp xếp và cảnh báo mật độ nội dung (`Overflow` / `Nearly full`).
-  - Dùng **một hệ tọa độ inch 16:9 duy nhất** (`13.333 × 7.5 in`) cho cả xem trước trên trình duyệt lẫn xuất `.pptx` để khớp tối đa bố cục.
+- **15 thành phần mô-đun (xếp theo thứ tự A–Z)**
+  1. **Badges** — nhãn trạng thái theo tông màu
+  2. **Big Icon** — biểu tượng lớn (`Small`, `Medium`, `Large`), chú thích đặt **`Bottom` / `Right`** dạng **`Short paragraph` / `Bullet list`** (đồng bộ `9px`, không in đậm)
+  3. **Callout** — hộp kết luận nổi bật (`info`, `success`, `warning`, `danger`), tùy chọn **icon cùng dòng tiêu đề**, cố định độ cao dòng tiêu đề và hỗ trợ `**từ khóa**` (`9px`)
+  4. **Chart** — biểu đồ PowerPoint native (`bar`, `hbar`, `line`, `pie`, `donut`), **tự phóng to/thu nhỏ theo kích thước cell**
+  5. **Divider** — đường phân cách hướng **`Horizontal` / `Vertical`**, nhãn tùy chọn (`left` / `center`)
+  6. **Icon + Label** — icon kèm tiêu đề/mô tả, hỗ trợ **ẩn/hiện icon (`Show icon`)** và căn lề **`Left / Center / Right`**
+  7. **Image** — tải ảnh PNG/JPG/WebP/SVG, **tự phóng to/thu nhỏ theo kích thước cell**, chế độ `contain` / `cover` và chú thích
+  8. **Key-Value** — bảng thông tin 2–4 cột (cột đầu căn trái, **tất cả các cột sau căn phải**)
+  9. **KPI Card** — chỉ số, đơn vị, nhãn (`9px`), căn lề **`Left / Center / Right`** và tùy chọn **ẩn dòng xu hướng (`Up / Down / Flat / Hidden`)**
+  10. **Mini Steps** — quy trình 2–5 bước chạy ngang hoặc xếp dọc (mô tả màu xám đồng bộ cả 2 hướng)
+  11. **Progress Bar** — thanh tiến độ theo tông màu
+  12. **Spacer** — tạo khoảng đệm có chủ đích (`Small`, `Medium`, `Large`, `Custom`) kèm tùy chọn **mũi tên 4 hướng** (`Down / Up / Right / Left`)
+  13. **Table** — bảng dữ liệu hỗ trợ **căn lề từng cột**, **`Zebra striping`**, **`No vertical borders`** và **`Highlight row / col`**
+  14. **Text** — hỗ trợ **`Bullet list`**, **`Numbered list`**, **`Short paragraph`** (`sm`, `md`, `lg`) và **highlight từ khóa** bằng cú pháp `**bold**`
+  15. **Timeline** — lộ trình 2–6 mốc thời gian (`Horizontal` / `Vertical`) kèm ngày, trạng thái (`Done / In progress / Upcoming`) và mô tả
+
+- **Xem trước toàn màn hình (Slideshow Preview)**
+  - Nút **`Preview`** trên thanh công cụ mở chế độ trình chiếu toàn màn hình nền tối tương tự PowerPoint.
+  - Hỗ trợ phím **`←` / `→` / `Space` / `PageUp` / `PageDown` / `Esc`**, bộ đếm trang và nút **`Export PPTX`** nhanh.
 
 - **Quản lý đa Brand Kit**
   - Tạo mới, nhân bản, chỉnh sửa và chuyển đổi nhanh giữa nhiều Brand Kit (bảng màu, font chữ tiêu đề/nội dung an toàn, logo góc trên phải ≤ 500KB, thông tin chân trang và số trang).
@@ -91,9 +99,9 @@ modular-ppt/
 ├── src/
 │   ├── main.tsx                # Khởi tạo React root
 │   ├── index.css               # Global styles & Tailwind CSS
-│   ├── App.tsx                 # Trạng thái workspace, thao tác slide/deck, JSON & PPTX
+│   ├── App.tsx                 # Trạng thái workspace, thao tác slide/deck, focusTarget, Preview & PPTX
 │   ├── types/
-│   │   └── deck.ts             # Định nghĩa schema dữ liệu (Workspace, Deck, BrandKit, Slide, Module, Components)
+│   │   └── deck.ts             # Định nghĩa schema dữ liệu (15 component, align, borders...)
 │   ├── core/                   # Logic nghiệp vụ thuần (không phụ thuộc DOM, có unit test)
 │   │   ├── defaults.ts         # Brand Kit mặc định, font an toàn và deck mẫu
 │   │   ├── layouts.ts          # Hệ tọa độ 16:9 & hàm chia tỷ lệ hình chữ nhật
@@ -103,12 +111,13 @@ modular-ppt/
 │   │   ├── pptxExporter.ts     # Bộ xuất tệp .pptx native tỷ lệ 16:9
 │   │   └── storage.ts          # Lưu localStorage & validate/import/export JSON
 │   └── components/             # Các thành phần giao diện Studio
-│       ├── TopBar.tsx          # Thanh công cụ trên cùng (Brand Kit, Import/Save JSON, Export PPTX)
+│       ├── TopBar.tsx          # Thanh công cụ (Brand Kit, Import/Save, Preview, Export PPTX)
 │       ├── SlideSidebar.tsx    # Danh sách slide kéo-thả & thumbnail động
 │       ├── SlideCanvas.tsx     # Vùng vẽ/tương tác slide tỷ lệ 16:9
-│       ├── ModuleBlockView.tsx # Render đệ quy ô/ô con và 12 loại thành phần
-│       ├── InspectorPanel.tsx  # Slide Header, Layout (Vertical/Horizontal), chỉnh ô & thành phần (A–Z)
-│       ├── ComponentEditors.tsx# Form chỉnh sửa cho 12 loại thành phần
+│       ├── SlideShowModal.tsx  # Chế độ xem trước toàn màn hình (Slideshow)
+│       ├── ModuleBlockView.tsx # Render đệ quy ô/ô con và 15 loại thành phần
+│       ├── InspectorPanel.tsx  # Slide Header, Layout, viền, Content Position & Add Component (A–Z)
+│       ├── ComponentEditors.tsx# Form chỉnh sửa cho 15 loại thành phần
 │       └── BrandKitModal.tsx   # Modal quản lý Brand Kit
 └── tests/                      # Unit tests (Vitest)
     ├── layouts.test.ts

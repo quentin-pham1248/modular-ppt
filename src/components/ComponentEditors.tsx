@@ -8,15 +8,21 @@ import type {
   DividerComponent,
   IconLabelComponent,
   ImageComponent,
+  KeyValueComponent,
   KpiComponent,
   MiniStepsComponent,
   ProgressBarComponent,
   SemanticTone,
   SlideComponent,
+  SpacerArrowDirection,
+  SpacerComponent,
+  SpacerSize,
   SplitDirection,
   TableComponent,
   TextAlign,
   TextComponent,
+  TimelineComponent,
+  TimelineStatus,
 } from '../types/deck';
 import { BUSINESS_ICONS } from '../core/icons';
 
@@ -42,6 +48,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               className={inputCls}
             >
               <option value="bullets">Bullet list</option>
+              <option value="numbered">Numbered list</option>
               <option value="paragraph">Short paragraph</option>
             </select>
             <select
@@ -95,10 +102,13 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 onClick={() => onChange({ ...t, bullets: [...t.bullets, ''] })}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
               >
-                <Plus className="h-3 w-3" /> Add bullet
+                <Plus className="h-3 w-3" /> Add item
               </button>
             </div>
           )}
+          <p className="text-[9.5px] text-slate-400">
+            Tip: wrap keywords in <code>**bold**</code> to highlight.
+          </p>
         </div>
       );
     }
@@ -344,6 +354,14 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
 
     case 'table': {
       const tbl = component as TableComponent;
+      const getColAlign = (ci: number): TextAlign =>
+        tbl.columnAligns?.[ci] ?? (ci === 0 ? 'left' : 'right');
+      const cycleAlign = (ci: number) => {
+        const cur = getColAlign(ci);
+        const nextAlign: TextAlign = cur === 'left' ? 'center' : cur === 'center' ? 'right' : 'left';
+        const nextAligns = tbl.headers.map((_, idx) => (idx === ci ? nextAlign : getColAlign(idx)));
+        onChange({ ...tbl, columnAligns: nextAligns });
+      };
       return (
         <div className="space-y-2">
           <div className="overflow-x-auto rounded border border-slate-200">
@@ -352,16 +370,30 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 <tr>
                   {tbl.headers.map((h, ci) => (
                     <th key={ci} className="p-1">
-                      <input
-                        type="text"
-                        value={h}
-                        onChange={(e) => {
-                          const nextHeaders = [...tbl.headers];
-                          nextHeaders[ci] = e.target.value;
-                          onChange({ ...tbl, headers: nextHeaders });
-                        }}
-                        className="w-full rounded border border-slate-200 bg-white px-1 py-0.5 text-[10px] font-semibold outline-none focus:border-teal-500"
-                      />
+                      <div className="space-y-0.5">
+                        <input
+                          type="text"
+                          value={h}
+                          onChange={(e) => {
+                            const nextHeaders = [...tbl.headers];
+                            nextHeaders[ci] = e.target.value;
+                            onChange({ ...tbl, headers: nextHeaders });
+                          }}
+                          className="w-full rounded border border-slate-200 bg-white px-1 py-0.5 text-[10px] font-semibold outline-none focus:border-teal-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => cycleAlign(ci)}
+                          title={`Column ${ci + 1} align: ${getColAlign(ci)} (click to cycle)`}
+                          className="w-full rounded border border-slate-200 bg-white py-0.5 text-[9px] font-semibold uppercase text-slate-600 hover:border-teal-400 hover:text-teal-700"
+                        >
+                          {getColAlign(ci) === 'left'
+                            ? 'Left'
+                            : getColAlign(ci) === 'center'
+                              ? 'Center'
+                              : 'Right'}
+                        </button>
+                      </div>
                     </th>
                   ))}
                   <th className="w-6" />
@@ -417,12 +449,77 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                   ...tbl,
                   headers: [...tbl.headers, `Col ${tbl.headers.length + 1}`],
                   rows: tbl.rows.map((r) => [...r, '']),
+                  columnAligns: [...tbl.headers.map((_, i) => getColAlign(i)), 'right'],
                 })
               }
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:underline"
             >
               <Plus className="h-3 w-3" /> Add col
             </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <label className="inline-flex items-center gap-1.5 text-[10.5px] text-slate-700">
+              <input
+                type="checkbox"
+                checked={tbl.zebra !== false}
+                onChange={(e) => onChange({ ...tbl, zebra: e.target.checked })}
+              />
+              Zebra striping
+            </label>
+            <label className="inline-flex items-center gap-1.5 text-[10.5px] text-slate-700">
+              <input
+                type="checkbox"
+                checked={tbl.hideVerticalBorders === true}
+                onChange={(e) => onChange({ ...tbl, hideVerticalBorders: e.target.checked })}
+              />
+              No vertical borders
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div>
+              <label className="mb-0.5 block text-[9.5px] font-medium text-slate-500">
+                Highlight row
+              </label>
+              <select
+                value={tbl.highlightRow === null || tbl.highlightRow === undefined ? '' : String(tbl.highlightRow)}
+                onChange={(e) =>
+                  onChange({
+                    ...tbl,
+                    highlightRow: e.target.value === '' ? null : Number(e.target.value),
+                  })
+                }
+                className={inputCls}
+              >
+                <option value="">None</option>
+                {tbl.rows.map((_, ri) => (
+                  <option key={ri} value={String(ri)}>
+                    Row {ri + 1}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-0.5 block text-[9.5px] font-medium text-slate-500">
+                Highlight col
+              </label>
+              <select
+                value={tbl.highlightCol === null || tbl.highlightCol === undefined ? '' : String(tbl.highlightCol)}
+                onChange={(e) =>
+                  onChange({
+                    ...tbl,
+                    highlightCol: e.target.value === '' ? null : Number(e.target.value),
+                  })
+                }
+                className={inputCls}
+              >
+                <option value="">None</option>
+                {tbl.headers.map((h, ci) => (
+                  <option key={ci} value={String(ci)}>
+                    {h || `Col ${ci + 1}`}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       );
@@ -559,6 +656,9 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
 
     case 'big-icon': {
       const bi = component as BigIconComponent;
+      const captionPos = bi.captionPosition ?? 'bottom';
+      const captionMode = bi.captionMode ?? 'paragraph';
+      const bullets = bi.captionBullets && bi.captionBullets.length > 0 ? bi.captionBullets : [bi.caption || ''];
       return (
         <div className="space-y-2">
           <div className="grid grid-cols-8 gap-1">
@@ -588,23 +688,97 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               Show caption
             </label>
             <select
-              value={bi.size ?? 'lg'}
+              value={bi.size === 'xl' ? 'lg' : (bi.size ?? 'lg')}
               onChange={(e) => onChange({ ...bi, size: e.target.value as BigIconComponent['size'] })}
               className="w-24 rounded border border-slate-200 bg-white px-1.5 py-1 text-[10.5px] outline-none focus:border-teal-500"
             >
+              <option value="sm">Small</option>
               <option value="md">Medium</option>
               <option value="lg">Large</option>
-              <option value="xl">X-Large</option>
             </select>
           </div>
           {bi.showCaption && (
-            <input
-              type="text"
-              value={bi.caption}
-              placeholder="Short caption..."
-              onChange={(e) => onChange({ ...bi, caption: e.target.value })}
-              className={inputCls}
-            />
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
+                <select
+                  value={captionPos}
+                  onChange={(e) =>
+                    onChange({
+                      ...bi,
+                      captionPosition: e.target.value as BigIconComponent['captionPosition'],
+                    })
+                  }
+                  title="Caption position"
+                  className={inputCls}
+                >
+                  <option value="bottom">Bottom</option>
+                  <option value="right">Right</option>
+                </select>
+                <select
+                  value={captionMode}
+                  onChange={(e) => {
+                    const nextMode = e.target.value as BigIconComponent['captionMode'];
+                    onChange({
+                      ...bi,
+                      captionMode: nextMode,
+                      ...(nextMode === 'bullets' && (!bi.captionBullets || bi.captionBullets.length === 0)
+                        ? { captionBullets: [bi.caption || 'Key point'] }
+                        : {}),
+                    });
+                  }}
+                  title="Caption format"
+                  className={inputCls}
+                >
+                  <option value="paragraph">Short paragraph</option>
+                  <option value="bullets">Bullet list</option>
+                </select>
+              </div>
+
+              {captionMode === 'bullets' ? (
+                <div className="space-y-1">
+                  {bullets.map((b, i) => (
+                    <div key={i} className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={b}
+                        placeholder={`Point ${i + 1}`}
+                        onChange={(e) => {
+                          const next = [...bullets];
+                          next[i] = e.target.value;
+                          onChange({ ...bi, captionBullets: next });
+                        }}
+                        className={inputCls}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = bullets.filter((_, idx) => idx !== i);
+                          onChange({ ...bi, captionBullets: next.length > 0 ? next : [''] });
+                        }}
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => onChange({ ...bi, captionBullets: [...bullets, ''] })}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
+                  >
+                    <Plus className="h-3 w-3" /> Add bullet
+                  </button>
+                </div>
+              ) : (
+                <textarea
+                  rows={2}
+                  value={bi.caption}
+                  placeholder="Short caption..."
+                  onChange={(e) => onChange({ ...bi, caption: e.target.value })}
+                  className={inputCls}
+                />
+              )}
+            </div>
           )}
         </div>
       );
@@ -612,6 +786,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
 
     case 'callout': {
       const co = component as CalloutComponent;
+      const showIcon = co.showIcon === true;
       return (
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-1.5">
@@ -633,6 +808,33 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               className={`col-span-2 ${inputCls}`}
             />
           </div>
+          <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700">
+            <input
+              type="checkbox"
+              checked={showIcon}
+              onChange={(e) => onChange({ ...co, showIcon: e.target.checked })}
+            />
+            Show icon
+          </label>
+          {showIcon && (
+            <div className="grid grid-cols-8 gap-1">
+              {BUSINESS_ICONS.map(({ name, label, Icon }) => (
+                <button
+                  key={name}
+                  type="button"
+                  title={label}
+                  onClick={() => onChange({ ...co, iconName: name })}
+                  className={`flex h-7 items-center justify-center rounded border ${
+                    co.iconName === name
+                      ? 'border-teal-500 bg-teal-50 text-teal-700'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </button>
+              ))}
+            </div>
+          )}
           <textarea
             rows={2}
             value={co.text}
@@ -793,22 +995,36 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
     case 'divider': {
       const dv = component as DividerComponent;
       return (
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-2 gap-1.5">
+            <select
+              value={dv.direction ?? 'horizontal'}
+              onChange={(e) =>
+                onChange({ ...dv, direction: e.target.value as SplitDirection })
+              }
+              className={inputCls}
+            >
+              <option value="horizontal">Horizontal</option>
+              <option value="vertical">Vertical</option>
+            </select>
+            <select
+              value={dv.align ?? 'left'}
+              onChange={(e) =>
+                onChange({ ...dv, align: e.target.value as DividerComponent['align'] })
+              }
+              className={inputCls}
+            >
+              <option value="left">Left / Top</option>
+              <option value="center">Center</option>
+            </select>
+          </div>
           <input
             type="text"
             value={dv.label ?? ''}
             placeholder="Label (optional)"
             onChange={(e) => onChange({ ...dv, label: e.target.value })}
-            className={`col-span-2 ${inputCls}`}
-          />
-          <select
-            value={dv.align ?? 'left'}
-            onChange={(e) => onChange({ ...dv, align: e.target.value as DividerComponent['align'] })}
             className={inputCls}
-          >
-            <option value="left">Left</option>
-            <option value="center">Center</option>
-          </select>
+          />
         </div>
       );
     }
@@ -884,6 +1100,276 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               <Plus className="h-3 w-3" /> Add step (max 5)
             </button>
           )}
+        </div>
+      );
+    }
+
+    case 'spacer': {
+      const sp = component as SpacerComponent;
+      const isCustom = typeof sp.customHeightIn === 'number' && Number.isFinite(sp.customHeightIn);
+      const selectVal = isCustom ? 'custom' : sp.size === 'xl' ? 'lg' : (sp.size ?? 'md');
+      return (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-1.5">
+            <select
+              value={selectVal}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === 'custom') {
+                  onChange({ ...sp, customHeightIn: 0.4 });
+                } else {
+                  onChange({ ...sp, size: v as SpacerSize, customHeightIn: undefined });
+                }
+              }}
+              className={inputCls}
+            >
+              <option value="sm">Small (0.15 in)</option>
+              <option value="md">Medium (0.30 in)</option>
+              <option value="lg">Large (0.50 in)</option>
+              <option value="custom">Custom</option>
+            </select>
+            {isCustom && (
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  step={0.05}
+                  min={0.05}
+                  max={2.5}
+                  value={sp.customHeightIn}
+                  onChange={(e) => {
+                    const num = Number(e.target.value);
+                    if (Number.isFinite(num) && num >= 0.05 && num <= 2.5) {
+                      onChange({ ...sp, customHeightIn: num });
+                    }
+                  }}
+                  className={inputCls}
+                />
+                <span className="shrink-0 text-[10px] text-slate-500">in</span>
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <label className="shrink-0 text-[10px] font-medium text-slate-500">Arrow</label>
+            <select
+              value={sp.arrow ?? 'none'}
+              onChange={(e) =>
+                onChange({ ...sp, arrow: e.target.value as SpacerArrowDirection })
+              }
+              className={inputCls}
+            >
+              <option value="none">None</option>
+              <option value="down">Down ↓</option>
+              <option value="up">Up ↑</option>
+              <option value="right">Right →</option>
+              <option value="left">Left ←</option>
+            </select>
+          </div>
+          <p className="text-[10px] text-slate-500">
+            Adds empty space (or a directional arrow) between components.
+          </p>
+        </div>
+      );
+    }
+
+    case 'timeline': {
+      const tl = component as TimelineComponent;
+      return (
+        <div className="space-y-2">
+          <select
+            value={tl.direction ?? 'horizontal'}
+            onChange={(e) =>
+              onChange({ ...tl, direction: e.target.value as SplitDirection })
+            }
+            className={inputCls}
+          >
+            <option value="horizontal">Horizontal timeline</option>
+            <option value="vertical">Vertical timeline</option>
+          </select>
+          <div className="space-y-1.5">
+            {tl.items.map((item, idx) => (
+              <div key={idx} className="space-y-1 rounded border border-slate-200 bg-slate-50/70 p-1.5">
+                <div className="grid grid-cols-12 items-center gap-1">
+                  <input
+                    type="text"
+                    value={item.date}
+                    placeholder="Date"
+                    onChange={(e) => {
+                      const next = [...tl.items];
+                      next[idx] = { ...item, date: e.target.value };
+                      onChange({ ...tl, items: next });
+                    }}
+                    className={`col-span-4 ${inputCls}`}
+                  />
+                  <select
+                    value={item.status ?? 'upcoming'}
+                    onChange={(e) => {
+                      const next = [...tl.items];
+                      next[idx] = { ...item, status: e.target.value as TimelineStatus };
+                      onChange({ ...tl, items: next });
+                    }}
+                    className={`col-span-7 ${inputCls}`}
+                  >
+                    <option value="done">Done</option>
+                    <option value="in-progress">In progress</option>
+                    <option value="upcoming">Upcoming</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={tl.items.length <= 2}
+                    onClick={() =>
+                      onChange({ ...tl, items: tl.items.filter((_, i) => i !== idx) })
+                    }
+                    className="col-span-1 flex justify-center text-slate-400 hover:text-red-600 disabled:opacity-30"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={item.title}
+                  placeholder="Milestone title"
+                  onChange={(e) => {
+                    const next = [...tl.items];
+                    next[idx] = { ...item, title: e.target.value };
+                    onChange({ ...tl, items: next });
+                  }}
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={item.description ?? ''}
+                  placeholder="Short description (optional)"
+                  onChange={(e) => {
+                    const next = [...tl.items];
+                    next[idx] = { ...item, description: e.target.value };
+                    onChange({ ...tl, items: next });
+                  }}
+                  className={inputCls}
+                />
+              </div>
+            ))}
+          </div>
+          {tl.items.length < 6 && (
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...tl,
+                  items: [
+                    ...tl.items,
+                    { date: `M${tl.items.length + 1}`, title: 'Milestone', description: '', status: 'upcoming' },
+                  ],
+                })
+              }
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
+            >
+              <Plus className="h-3 w-3" /> Add milestone (max 6)
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    case 'key-value': {
+      const kv = component as KeyValueComponent;
+      const valColCount = Math.max(1, kv.items[0]?.values.length ?? 1);
+      return (
+        <div className="space-y-2">
+          <div className="space-y-1.5">
+            {kv.items.map((row, ri) => (
+              <div key={ri} className="flex items-center gap-1">
+                <input
+                  type="text"
+                  value={row.key}
+                  placeholder="Key"
+                  onChange={(e) => {
+                    const next = kv.items.map((r, i) =>
+                      i === ri ? { ...r, key: e.target.value } : r
+                    );
+                    onChange({ ...kv, items: next });
+                  }}
+                  className={`${inputCls} flex-1 font-medium`}
+                />
+                {Array.from({ length: valColCount }).map((_, ci) => (
+                  <input
+                    key={ci}
+                    type="text"
+                    value={row.values[ci] ?? ''}
+                    placeholder={`Val ${ci + 1}`}
+                    onChange={(e) => {
+                      const next = kv.items.map((r, i) => {
+                        if (i !== ri) return r;
+                        const nextVals = Array.from({ length: valColCount }, (_, k) =>
+                          k === ci ? e.target.value : (r.values[k] ?? '')
+                        );
+                        return { ...r, values: nextVals };
+                      });
+                      onChange({ ...kv, items: next });
+                    }}
+                    className={`${inputCls} flex-1 text-right`}
+                  />
+                ))}
+                <button
+                  type="button"
+                  disabled={kv.items.length <= 1}
+                  onClick={() =>
+                    onChange({ ...kv, items: kv.items.filter((_, i) => i !== ri) })
+                  }
+                  className="shrink-0 text-slate-400 hover:text-red-600 disabled:opacity-30"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...kv,
+                  items: [
+                    ...kv.items,
+                    { key: 'Item', values: Array.from({ length: valColCount }, () => '') },
+                  ],
+                })
+              }
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
+            >
+              <Plus className="h-3 w-3" /> Add row
+            </button>
+            {valColCount < 3 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...kv,
+                    items: kv.items.map((r) => ({ ...r, values: [...r.values, ''] })),
+                  })
+                }
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:underline"
+              >
+                <Plus className="h-3 w-3" /> Add col
+              </button>
+            )}
+            {valColCount > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...kv,
+                    items: kv.items.map((r) => ({ ...r, values: r.values.slice(0, -1) })),
+                  })
+                }
+                className="text-[10.5px] font-medium text-slate-500 hover:text-red-600"
+              >
+                Remove col
+              </button>
+            )}
+          </div>
+          <p className="text-[9.5px] text-slate-400">
+            First column aligns left; all following columns align right.
+          </p>
         </div>
       );
     }

@@ -22,7 +22,7 @@ function validateComponent(c: unknown, slideIdx: number, modIdx: number): string
   const type = c.type as SlideComponent['type'];
   switch (type) {
     case 'text':
-      if (c.mode !== 'paragraph' && c.mode !== 'bullets') return 'Chế độ văn bản không hợp lệ.';
+      if (c.mode !== 'paragraph' && c.mode !== 'bullets' && c.mode !== 'numbered') return 'Chế độ văn bản không hợp lệ.';
       if (typeof c.content !== 'string' || !Array.isArray(c.bullets)) return 'Nội dung văn bản bị thiếu.';
       return null;
     case 'kpi':
@@ -71,6 +71,14 @@ function validateComponent(c: unknown, slideIdx: number, modIdx: number): string
       return null;
     case 'mini-steps':
       if (!Array.isArray(c.items)) return 'Dữ liệu quy trình mini không hợp lệ.';
+      return null;
+    case 'spacer':
+      return null;
+    case 'timeline':
+      if (!Array.isArray(c.items)) return 'Invalid timeline data.';
+      return null;
+    case 'key-value':
+      if (!Array.isArray(c.items)) return 'Invalid key-value data.';
       return null;
     default:
       return `Không hỗ trợ loại thành phần "${String(type)}".`;
@@ -250,7 +258,12 @@ function normalizeComponentForImport(raw: Record<string, unknown>): SlideCompone
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : createId('cmp'),
   };
   if (withId.type === 'text') {
-    withId.mode = withId.mode === 'paragraph' ? 'paragraph' : 'bullets';
+    withId.mode =
+      withId.mode === 'paragraph'
+        ? 'paragraph'
+        : withId.mode === 'numbered'
+          ? 'numbered'
+          : 'bullets';
     withId.content = typeof withId.content === 'string' ? withId.content : '';
     withId.bullets = Array.isArray(withId.bullets) ? withId.bullets : [];
   } else if (withId.type === 'image') {

@@ -69,13 +69,14 @@ export interface BrandKit {
 export interface TextComponent {
   id: string;
   type: 'text';
-  mode: 'paragraph' | 'bullets';
+  mode: 'paragraph' | 'bullets' | 'numbered';
   content: string;
   bullets: string[];
   fontSize?: TextFontSize;
 }
 
 export type TextAlign = 'left' | 'center' | 'right';
+export type VerticalAlign = 'top' | 'middle' | 'bottom';
 
 export interface KpiComponent {
   id: string;
@@ -114,6 +115,16 @@ export interface TableComponent {
   type: 'table';
   headers: string[];
   rows: string[][];
+  /** Per-column horizontal alignment (defaults to left for col 0, right for others) */
+  columnAligns?: TextAlign[];
+  /** Zero-based body row index to highlight */
+  highlightRow?: number | null;
+  /** Zero-based column index to highlight */
+  highlightCol?: number | null;
+  /** Alternate row background striping (defaults to true) */
+  zebra?: boolean;
+  /** Hide vertical borders between columns (defaults to false) */
+  hideVerticalBorders?: boolean;
 }
 
 export interface ImageComponent {
@@ -142,7 +153,13 @@ export interface BigIconComponent {
   iconName: string;
   showCaption: boolean;
   caption: string;
-  size?: 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Caption placement relative to the icon (defaults to 'bottom') */
+  captionPosition?: 'bottom' | 'right';
+  /** Caption format: short paragraph or bullet list (defaults to 'paragraph') */
+  captionMode?: 'paragraph' | 'bullets';
+  /** Bullet items used when captionMode === 'bullets' */
+  captionBullets?: string[];
 }
 
 export interface CalloutComponent {
@@ -151,6 +168,10 @@ export interface CalloutComponent {
   tone: SemanticTone;
   label: string;
   text: string;
+  /** Whether to show a leading icon (defaults to false for backward compat) */
+  showIcon?: boolean;
+  /** Optional business icon name (defaults to tone-appropriate icon) */
+  iconName?: string;
 }
 
 export interface ProgressBarItem {
@@ -183,6 +204,8 @@ export interface DividerComponent {
   type: 'divider';
   label?: string;
   align?: 'left' | 'center';
+  /** Orientation of the divider rule (defaults to 'horizontal') */
+  direction?: SplitDirection;
 }
 
 export interface MiniStepItem {
@@ -197,6 +220,48 @@ export interface MiniStepsComponent {
   items: MiniStepItem[];
 }
 
+export type SpacerSize = 'sm' | 'md' | 'lg' | 'xl';
+export type SpacerArrowDirection = 'none' | 'down' | 'up' | 'right' | 'left';
+
+export interface SpacerComponent {
+  id: string;
+  type: 'spacer';
+  /** Preset vertical space (defaults to 'md') */
+  size?: SpacerSize;
+  /** Optional custom height in inches (0.05 – 2.5) */
+  customHeightIn?: number;
+  /** Optional directional arrow rendered inside the spacer (defaults to 'none') */
+  arrow?: SpacerArrowDirection;
+}
+
+export type TimelineStatus = 'done' | 'in-progress' | 'upcoming';
+
+export interface TimelineItem {
+  date: string;
+  title: string;
+  description?: string;
+  status?: TimelineStatus;
+}
+
+export interface TimelineComponent {
+  id: string;
+  type: 'timeline';
+  direction?: SplitDirection;
+  items: TimelineItem[];
+}
+
+export interface KeyValueRow {
+  key: string;
+  values: string[];
+}
+
+export interface KeyValueComponent {
+  id: string;
+  type: 'key-value';
+  /** First column is left-aligned; all following columns are right-aligned */
+  items: KeyValueRow[];
+}
+
 export type SlideComponent =
   | TextComponent
   | KpiComponent
@@ -209,7 +274,10 @@ export type SlideComponent =
   | ProgressBarComponent
   | BadgesComponent
   | DividerComponent
-  | MiniStepsComponent;
+  | MiniStepsComponent
+  | SpacerComponent
+  | TimelineComponent
+  | KeyValueComponent;
 
 export type ComponentType = SlideComponent['type'];
 
@@ -226,6 +294,12 @@ export interface SubModule {
   subModules?: SubModule[];
   /** Layout direction for nested subModules (defaults to 'vertical') */
   subDirection?: SplitDirection;
+  /** Horizontal alignment of components inside this cell (defaults to 'left') */
+  contentAlign?: TextAlign;
+  /** Vertical alignment of components inside this cell (defaults to 'top') */
+  contentVAlign?: VerticalAlign;
+  /** Hide outer border of this cell (defaults to false) */
+  hideBorder?: boolean;
 }
 
 export interface Module {
@@ -239,6 +313,12 @@ export interface Module {
   subModules?: SubModule[];
   /** Layout direction for subModules (defaults to 'vertical') */
   subDirection?: SplitDirection;
+  /** Horizontal alignment of components inside this cell (defaults to 'left') */
+  contentAlign?: TextAlign;
+  /** Vertical alignment of components inside this cell (defaults to 'top') */
+  contentVAlign?: VerticalAlign;
+  /** Hide outer border of this module/layout (defaults to false) */
+  hideBorder?: boolean;
 }
 
 export type ModularNode = Module | SubModule;

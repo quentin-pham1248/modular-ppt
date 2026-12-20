@@ -20,6 +20,7 @@ import { SlideSidebar } from './components/SlideSidebar';
 import { SlideCanvas } from './components/SlideCanvas';
 import { InspectorPanel } from './components/InspectorPanel';
 import { BrandKitModal } from './components/BrandKitModal';
+import { SlideShowModal } from './components/SlideShowModal';
 
 interface ToastMessage {
   id: number;
@@ -45,7 +46,13 @@ export default function App() {
     activeSlide?.modules[0]?.id ?? null
   );
   const [selectedSubModuleId, setSelectedSubModuleId] = useState<string | null>(null);
+  const [focusTarget, setFocusTarget] = useState<{
+    kind: 'cell' | 'component';
+    id: string;
+    seq: number;
+  } | null>(null);
   const [showBrandKitModal, setShowBrandKitModal] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [showLeftPanel, setShowLeftPanel] = useState(true);
   const [showRightPanel, setShowRightPanel] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
@@ -313,6 +320,7 @@ export default function App() {
         onOpenBrandKitModal={() => setShowBrandKitModal(true)}
         onExportJson={handleExportJson}
         onImportJson={handleImportJson}
+        onPreviewFullScreen={() => setShowPreviewModal(true)}
         onExportPptx={handleExportPptx}
       />
 
@@ -338,8 +346,30 @@ export default function App() {
             brandKit={activeBrandKit}
             selectedModuleId={selectedModuleId}
             selectedSubModuleId={selectedSubModuleId}
-            onSelectModule={setSelectedModuleId}
-            onSelectSubModule={setSelectedSubModuleId}
+            onSelectModule={(modId) => {
+              setSelectedModuleId(modId);
+              if (modId) {
+                setShowRightPanel(true);
+                setFocusTarget((prev) => ({ kind: 'cell', id: modId, seq: (prev?.seq ?? 0) + 1 }));
+              }
+            }}
+            onSelectSubModule={(subId) => {
+              setSelectedSubModuleId(subId);
+              if (subId) {
+                setShowRightPanel(true);
+                setFocusTarget((prev) => ({ kind: 'cell', id: subId, seq: (prev?.seq ?? 0) + 1 }));
+              }
+            }}
+            onSelectComponent={(modId, subId, cmpId) => {
+              setSelectedModuleId(modId);
+              setSelectedSubModuleId(subId);
+              setShowRightPanel(true);
+              setFocusTarget((prev) => ({
+                kind: 'component',
+                id: cmpId,
+                seq: (prev?.seq ?? 0) + 1,
+              }));
+            }}
             onReorderModules={handleReorderModules}
             onReorderSubModules={handleReorderSubModules}
           />
@@ -356,6 +386,7 @@ export default function App() {
             onSwitchLayout={handleSwitchLayout}
             onUpdateModule={handleUpdateModule}
             onError={(msg) => showToast(msg, 'error')}
+            focusTarget={focusTarget}
           />
         )}
       </main>
@@ -380,6 +411,21 @@ export default function App() {
             showToast('Brand kit saved and applied.', 'success');
           }}
           onError={(msg) => showToast(msg, 'error')}
+        />
+      )}
+
+      {showPreviewModal && (
+        <SlideShowModal
+          slides={activeDeck.slides}
+          currentIndex={activeSlideIndex}
+          brandKit={activeBrandKit}
+          isExporting={isExporting}
+          onChangeIndex={(nextIdx) => {
+            const target = activeDeck.slides[nextIdx];
+            if (target) setActiveSlideId(target.id);
+          }}
+          onExportPptx={() => handleExportPptx('deck')}
+          onClose={() => setShowPreviewModal(false)}
         />
       )}
 

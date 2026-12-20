@@ -37,6 +37,7 @@ interface SortableModuleSlotProps {
   scale: number;
   onSelect: () => void;
   onSelectSubModule: (subModuleId: string) => void;
+  onSelectComponent?: (subModuleId: string | null, componentId: string) => void;
   onReorderSubModules: (moduleId: string, parentId: string, activeId: string, overId: string) => void;
 }
 
@@ -49,6 +50,7 @@ function SortableModuleSlot({
   scale,
   onSelect,
   onSelectSubModule,
+  onSelectComponent,
   onReorderSubModules,
 }: SortableModuleSlotProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -96,6 +98,7 @@ function SortableModuleSlot({
         warning={warning}
         onSelect={onSelect}
         onSelectSubModule={onSelectSubModule}
+        onSelectComponent={onSelectComponent}
         onReorderSubModules={(parentId, activeId, overId) =>
           onReorderSubModules(module.id, parentId, activeId, overId)
         }
@@ -113,6 +116,7 @@ interface SlideCanvasProps {
   selectedSubModuleId: string | null;
   onSelectModule: (moduleId: string | null) => void;
   onSelectSubModule: (subModuleId: string | null) => void;
+  onSelectComponent?: (moduleId: string, subModuleId: string | null, componentId: string) => void;
   onReorderModules: (activeId: string, overId: string) => void;
   onReorderSubModules: (moduleId: string, parentId: string, activeId: string, overId: string) => void;
 }
@@ -126,6 +130,7 @@ export function SlideCanvas({
   selectedSubModuleId,
   onSelectModule,
   onSelectSubModule,
+  onSelectComponent,
   onReorderModules,
   onReorderSubModules,
 }: SlideCanvasProps) {
@@ -141,7 +146,7 @@ export function SlideCanvas({
       const padY = 32;
       const availW = Math.max(240, el.clientWidth - padX);
       const availH = Math.max(160, el.clientHeight - padY);
-      const next = Math.min(availW / CANVAS_W, availH / CANVAS_H, 1.45);
+      const next = Math.min(availW / CANVAS_W, availH / CANVAS_H, 2.2);
       setScale(Math.round(next * 1000) / 1000);
     };
 
@@ -320,6 +325,11 @@ export function SlideCanvas({
                       onSelectModule(mod.id);
                       onSelectSubModule(subId);
                     }}
+                    onSelectComponent={
+                      onSelectComponent
+                        ? (subId, cmpId) => onSelectComponent(mod.id, subId, cmpId)
+                        : undefined
+                    }
                     onReorderSubModules={onReorderSubModules}
                   />
                 );

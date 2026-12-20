@@ -50,11 +50,33 @@ function estimateComponentHeightIn(component: SlideComponent, widthIn: number): 
     case 'badges':
       return Math.max(0.36, Math.ceil(component.items.length / 3) * 0.32);
     case 'divider':
-      return component.label?.trim() ? 0.32 : 0.2;
+      return component.direction === 'vertical' ? 0.6 : component.label?.trim() ? 0.32 : 0.2;
     case 'mini-steps':
       return (component.direction ?? 'horizontal') === 'vertical'
         ? Math.max(0.65, component.items.length * 0.48)
         : 0.95;
+    case 'spacer': {
+      if (
+        typeof component.customHeightIn === 'number' &&
+        Number.isFinite(component.customHeightIn) &&
+        component.customHeightIn > 0
+      ) {
+        return component.customHeightIn;
+      }
+      return component.size === 'sm'
+        ? 0.15
+        : component.size === 'lg'
+          ? 0.5
+          : component.size === 'xl'
+            ? 0.8
+            : 0.3;
+    }
+    case 'timeline':
+      return (component.direction ?? 'horizontal') === 'vertical'
+        ? Math.max(0.75, component.items.length * 0.52)
+        : 1.1;
+    case 'key-value':
+      return Math.max(0.55, component.items.length * 0.34 + 0.1);
   }
 }
 

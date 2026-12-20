@@ -9,14 +9,19 @@ import type {
   DividerComponent,
   IconLabelComponent,
   ImageComponent,
+  KeyValueComponent,
   KpiComponent,
   MiniStepsComponent,
   ModularNode,
   ProgressBarComponent,
   Slide,
   SlideComponent,
+  SpacerComponent,
   TableComponent,
+  TextAlign,
   TextComponent,
+  TimelineComponent,
+  VerticalAlign,
 } from '../types/deck';
 import {
   BODY_LEFT,
@@ -83,18 +88,34 @@ function estimateRenderHeight(component: SlideComponent, w: number, remainingH: 
     case 'kpi':
       return Math.min(remainingH, component.trendText ? 1.05 : 0.85);
     case 'chart':
-      return Math.max(1.3, Math.min(remainingH, 2.55));
+      return Math.min(remainingH, Math.max(0.45, 2.55));
     case 'table':
       return Math.max(0.85, Math.min(remainingH, (component.rows.length + 1) * 0.34 + 0.12));
     case 'image':
-      return Math.max(1.0, Math.min(remainingH, component.caption ? 2.1 : 1.8));
+      return Math.min(remainingH, Math.max(0.35, component.caption ? 2.1 : 1.8));
     case 'icon-label': {
       const descLines = Math.max(1, Math.ceil(component.description.length / Math.max(14, charsPerLine - 6)));
       return Math.min(remainingH, Math.max(0.68, 0.34 + descLines * 0.21));
     }
     case 'big-icon': {
-      const iconH = component.size === 'xl' ? 1.05 : component.size === 'md' ? 0.62 : 0.82;
-      const capH = component.showCaption && component.caption.trim() ? 0.3 : 0.1;
+      const iconH = component.size === 'sm' ? 0.44 : component.size === 'md' ? 0.62 : 0.82;
+      const isRight = component.captionPosition === 'right';
+      const isBullets = component.captionMode === 'bullets';
+      const bulletCount = (component.captionBullets ?? []).filter((b) => b.trim()).length;
+      if (!component.showCaption) {
+        return Math.min(remainingH, iconH + 0.08);
+      }
+      if (isRight) {
+        const textH = isBullets
+          ? Math.max(0.45, bulletCount * 0.24 + 0.1)
+          : Math.max(0.32, Math.ceil(component.caption.length / Math.max(12, charsPerLine - 8)) * 0.22 + 0.08);
+        return Math.min(remainingH, Math.max(iconH, textH) + 0.08);
+      }
+      const capH = isBullets
+        ? Math.max(0.3, bulletCount * 0.22 + 0.08)
+        : component.caption.trim()
+          ? 0.34
+          : 0.1;
       return Math.min(remainingH, iconH + capH);
     }
     case 'callout': {
@@ -106,7 +127,9 @@ function estimateRenderHeight(component: SlideComponent, w: number, remainingH: 
     case 'badges':
       return Math.min(remainingH, Math.max(0.32, Math.ceil(component.items.length / 3) * 0.32));
     case 'divider':
-      return Math.min(remainingH, component.label?.trim() ? 0.28 : 0.18);
+      return component.direction === 'vertical'
+        ? remainingH
+        : Math.min(remainingH, component.label?.trim() ? 0.28 : 0.18);
     case 'mini-steps':
       return Math.min(
         remainingH,
@@ -114,7 +137,46 @@ function estimateRenderHeight(component: SlideComponent, w: number, remainingH: 
           ? Math.max(0.65, component.items.length * 0.48)
           : 0.95
       );
+    case 'spacer': {
+      const hIn =
+        typeof component.customHeightIn === 'number' &&
+        Number.isFinite(component.customHeightIn) &&
+        component.customHeightIn > 0
+          ? component.customHeightIn
+          : component.size === 'sm'
+            ? 0.15
+            : component.size === 'lg'
+              ? 0.5
+              : component.size === 'xl'
+                ? 0.8
+                : 0.3;
+      return Math.min(remainingH, hIn);
+    }
+    case 'timeline':
+      return Math.min(
+        remainingH,
+        (component.direction ?? 'horizontal') === 'vertical'
+          ? Math.max(0.75, component.items.length * 0.52)
+          : 1.15
+      );
+    case 'key-value':
+      return Math.min(remainingH, Math.max(0.55, component.items.length * 0.34 + 0.08));
   }
+}
+
+function parseBoldRuns(
+  raw: string,
+  baseOptions: Record<string, unknown>
+): PptxGenJS.TextProps[] {
+  const parts = raw.split(/(\*\*[^*]+\*\*)/g).filter((p) => p.length > 0);
+  if (parts.length === 0) return [{ text: raw, options: baseOptions }];
+  return parts.map((part) => {
+    const isBold = part.startsWith('**') && part.endsWith('**') && part.length > 4;
+    return {
+      text: isBold ? part.slice(2, -2) : part,
+      options: isBold ? { ...baseOptions, bold: true } : { ...baseOptions },
+    };
+  });
 }
 
 function addTextComponent(
@@ -126,35 +188,53 @@ function addTextComponent(
   h: number,
   brandKit: BrandKit
 ): void {
-  const fontSize = fontPtsForText(cmp.fontSize, cmp.mode === 'bullets');
-  if (cmp.mode === 'bullets') {
+  const isList = cmp.mode === 'bullets' || cmp.mode === 'numbered';
+  const fontSize = fontPtsForText(cmp.fontSize, isList);
+  if (isList) {
     const items = cmp.bullets.filter((b) => b.trim().length > 0);
     if (items.length === 0) return;
-    slide.addText(
-      items.map((text) => ({
-        text,
+    const runs: PptxGenJS.TextProps[] = [];
+    items.forEach((line, itemIdx) => {
+      const baseOpts: Record<string, unknown> = {
+        color: stripHash(brandKit.colors.text),
+        fontFace: brandKit.fonts.body,
+        fontSize,
+        paraSpaceAfter: 4,
+      };
+      const lineRuns = parseBoldRuns(line, baseOpts);
+      lineRuns[0] = {
+        ...lineRuns[0],
         options: {
-          bullet: { code: '2022' },
-          color: stripHash(brandKit.colors.text),
-          fontFace: brandKit.fonts.body,
-          fontSize,
-          paraSpaceAfter: 4,
-          breakLine: true,
+          ...lineRuns[0].options,
+          bullet: cmp.mode === 'numbered' ? { type: 'number' } : { code: '2022' },
         },
-      })),
-      {
-        x,
-        y,
-        w,
-        h,
-        valign: 'top',
-        margin: [2, 2, 2, 2],
-        lineSpacingMultiple: 1.15,
-      }
-    );
+      };
+      lineRuns[lineRuns.length - 1] = {
+        ...lineRuns[lineRuns.length - 1],
+        options: {
+          ...lineRuns[lineRuns.length - 1].options,
+          breakLine: itemIdx < items.length - 1,
+        },
+      };
+      runs.push(...lineRuns);
+    });
+    slide.addText(runs, {
+      x,
+      y,
+      w,
+      h,
+      valign: 'top',
+      margin: [2, 2, 2, 2],
+      lineSpacingMultiple: 1.15,
+    });
   } else {
     if (!cmp.content.trim()) return;
-    slide.addText(cmp.content, {
+    const baseOpts: Record<string, unknown> = {
+      fontFace: brandKit.fonts.body,
+      fontSize,
+      color: stripHash(brandKit.colors.text),
+    };
+    slide.addText(parseBoldRuns(cmp.content, baseOpts), {
       x,
       y,
       w,
@@ -390,6 +470,19 @@ function addChartComponent(
   }
 }
 
+function blendHexWithWhite(hex: string, weight: number): string {
+  const clean = stripHash(hex);
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const mix = (c: number) =>
+    Math.round(c * weight + 255 * (1 - weight))
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+  return `${mix(r)}${mix(g)}${mix(b)}`;
+}
+
 function addTableComponent(
   slide: PptxGenJS.Slide,
   cmp: TableComponent,
@@ -401,37 +494,69 @@ function addTableComponent(
 ): void {
   if (cmp.headers.length === 0) return;
 
-  const borderSpec = { pt: 0.5, color: stripHash(brandKit.colors.border) };
-  const headerRow: PptxGenJS.TableCell[] = cmp.headers.map((header) => ({
+  const zebra = cmp.zebra !== false;
+  const hideV = cmp.hideVerticalBorders === true;
+  const getColAlign = (ci: number): TextAlign =>
+    cmp.columnAligns?.[ci] ?? (ci === 0 ? 'left' : 'right');
+  const hBorder: PptxGenJS.BorderProps = { pt: 0.5, color: stripHash(brandKit.colors.border) };
+  const noBorder: PptxGenJS.BorderProps = { type: 'none' };
+  const cellBorder = (colIdx: number): [
+    PptxGenJS.BorderProps,
+    PptxGenJS.BorderProps,
+    PptxGenJS.BorderProps,
+    PptxGenJS.BorderProps,
+  ] => [
+    hBorder,
+    hideV ? noBorder : hBorder,
+    hBorder,
+    hideV && colIdx > 0 ? noBorder : hideV ? noBorder : hBorder,
+  ];
+  const highlightFill = blendHexWithWhite(brandKit.colors.accent, 0.16);
+
+  const headerRow: PptxGenJS.TableCell[] = cmp.headers.map((header, colIdx) => ({
     text: header,
     options: {
-      fill: { color: stripHash(brandKit.colors.primary) },
+      fill: {
+        color:
+          cmp.highlightCol === colIdx
+            ? stripHash(brandKit.colors.accent)
+            : stripHash(brandKit.colors.primary),
+      },
       color: 'FFFFFF',
       bold: true,
       fontFace: brandKit.fonts.heading,
-      fontSize: 9,
-      align: 'left',
+      fontSize: 10.5,
+      align: getColAlign(colIdx),
       valign: 'middle',
-      border: [borderSpec, borderSpec, borderSpec, borderSpec],
+      border: cellBorder(colIdx),
     },
   }));
 
-  const bodyRows: PptxGenJS.TableCell[][] = cmp.rows.map((row, rowIdx) =>
-    cmp.headers.map((_, colIdx) => ({
-      text: row[colIdx] ?? '',
-      options: {
-        fill: {
-          color: rowIdx % 2 === 1 ? stripHash(brandKit.colors.surface) : stripHash(brandKit.colors.background),
+  const bodyRows: PptxGenJS.TableCell[][] = cmp.rows.map((row, rowIdx) => {
+    const isHlRow = cmp.highlightRow === rowIdx;
+    return cmp.headers.map((_, colIdx) => {
+      const isHlCol = cmp.highlightCol === colIdx;
+      const isHl = isHlRow || isHlCol;
+      const fill = isHl
+        ? highlightFill
+        : zebra && rowIdx % 2 === 1
+          ? stripHash(brandKit.colors.surface)
+          : stripHash(brandKit.colors.background);
+      return {
+        text: row[colIdx] ?? '',
+        options: {
+          fill: { color: fill },
+          color: isHl ? stripHash(brandKit.colors.primary) : stripHash(brandKit.colors.text),
+          bold: isHl,
+          fontFace: isHl ? brandKit.fonts.heading : brandKit.fonts.body,
+          fontSize: 9.5,
+          align: getColAlign(colIdx),
+          valign: 'middle',
+          border: cellBorder(colIdx),
         },
-        color: stripHash(brandKit.colors.text),
-        fontFace: brandKit.fonts.body,
-        fontSize: 8.5,
-        align: colIdx === 0 ? 'left' : 'right',
-        valign: 'middle',
-        border: [borderSpec, borderSpec, borderSpec, borderSpec],
-      },
-    }))
-  );
+      };
+    });
+  });
 
   slide.addTable([headerRow, ...bodyRows], {
     x,
@@ -455,7 +580,7 @@ function addImageComponent(
 ): void {
   if (!cmp.dataUrl) return;
   const captionH = cmp.caption?.trim() ? 0.24 : 0;
-  const imgH = Math.max(0.4, h - captionH);
+  const imgH = Math.max(0.25, h - captionH);
 
   slide.addImage({
     data: cmp.dataUrl,
@@ -624,14 +749,102 @@ async function addBigIconComponent(
   y: number,
   w: number,
   h: number,
-  brandKit: BrandKit
+  brandKit: BrandKit,
+  contentAlign: TextAlign = 'center'
 ): Promise<void> {
-  const capReserve = cmp.showCaption && cmp.caption.trim() ? 0.28 : 0;
+  const captionPos = cmp.captionPosition ?? 'bottom';
+  const captionMode = cmp.captionMode ?? 'paragraph';
+  const bullets = (cmp.captionBullets ?? []).filter((b) => b.trim().length > 0);
+  const hasCaption =
+    cmp.showCaption && (captionMode === 'bullets' ? bullets.length > 0 : Boolean(cmp.caption.trim()));
+  const isRight = captionPos === 'right';
+  const targetBox = cmp.size === 'sm' ? 0.38 : cmp.size === 'md' ? 0.56 : 0.76;
+
+  if (isRight) {
+    const boxSize = Math.min(targetBox, Math.max(0.35, Math.min(w * 0.42, h - 0.08)));
+    const iconSize = boxSize * 0.58;
+    const boxX = x;
+    const boxY = y + Math.max(0, (h - boxSize) / 2);
+
+    slide.addShape('roundRect', {
+      x: boxX,
+      y: boxY,
+      w: boxSize,
+      h: boxSize,
+      fill: { color: stripHash(brandKit.colors.surface) },
+      line: { color: stripHash(brandKit.colors.border), width: 0.75 },
+      rectRadius: 0.12,
+    });
+
+    const pngData = await renderIconToPngDataUrl(cmp.iconName, brandKit.colors.primary, 160);
+    if (pngData) {
+      slide.addImage({
+        data: pngData,
+        x: boxX + (boxSize - iconSize) / 2,
+        y: boxY + (boxSize - iconSize) / 2,
+        w: iconSize,
+        h: iconSize,
+      });
+    }
+
+    if (hasCaption) {
+      const textX = boxX + boxSize + 0.16;
+      const textW = Math.max(0.5, w - boxSize - 0.16);
+      if (captionMode === 'bullets') {
+        const runs = bullets.map((b, i) => ({
+          text: b,
+          options: {
+            bullet: true,
+            breakLine: i < bullets.length - 1,
+            fontSize: 9.5,
+            color: stripHash(brandKit.colors.text),
+            fontFace: brandKit.fonts.body,
+          },
+        }));
+        slide.addText(runs, {
+          x: textX,
+          y,
+          w: textW,
+          h,
+          align: 'left',
+          valign: 'middle',
+          margin: [0, 0, 0, 0],
+          lineSpacingMultiple: 1.15,
+        });
+      } else {
+        slide.addText(cmp.caption, {
+          x: textX,
+          y,
+          w: textW,
+          h,
+          fontFace: brandKit.fonts.body,
+          fontSize: 9.5,
+          bold: false,
+          color: stripHash(brandKit.colors.text),
+          align: 'left',
+          valign: 'middle',
+          margin: [0, 0, 0, 0],
+          lineSpacingMultiple: 1.15,
+        });
+      }
+    }
+    return;
+  }
+
+  const capReserve = hasCaption
+    ? captionMode === 'bullets'
+      ? Math.max(0.32, bullets.length * 0.22 + 0.08)
+      : 0.3
+    : 0;
   const maxBox = Math.max(0.35, Math.min(w, h - capReserve));
-  const targetBox = cmp.size === 'xl' ? 0.96 : cmp.size === 'md' ? 0.56 : 0.76;
   const boxSize = Math.min(targetBox, maxBox);
   const iconSize = boxSize * 0.58;
-  const boxX = x + (w - boxSize) / 2;
+  const boxX =
+    contentAlign === 'left'
+      ? x
+      : contentAlign === 'right'
+        ? x + w - boxSize
+        : x + (w - boxSize) / 2;
   const boxY = y + Math.max(0, (h - capReserve - boxSize) / 2);
 
   slide.addShape('roundRect', {
@@ -655,24 +868,47 @@ async function addBigIconComponent(
     });
   }
 
-  if (cmp.showCaption && cmp.caption.trim()) {
-    slide.addText(cmp.caption, {
-      x,
-      y: boxY + boxSize + 0.05,
-      w,
-      h: 0.26,
-      fontFace: brandKit.fonts.heading,
-      fontSize: 9.5,
-      bold: true,
-      color: stripHash(brandKit.colors.primary),
-      align: 'center',
-      valign: 'top',
-      margin: [0, 0, 0, 0],
-    });
+  if (hasCaption) {
+    if (captionMode === 'bullets') {
+      const runs = bullets.map((b, i) => ({
+        text: b,
+        options: {
+          bullet: true,
+          breakLine: i < bullets.length - 1,
+          fontSize: 9.5,
+          color: stripHash(brandKit.colors.text),
+          fontFace: brandKit.fonts.body,
+        },
+      }));
+      slide.addText(runs, {
+        x,
+        y: boxY + boxSize + 0.06,
+        w,
+        h: Math.max(0.28, capReserve),
+        align: 'left',
+        valign: 'top',
+        margin: [0, 0, 0, 0],
+        lineSpacingMultiple: 1.15,
+      });
+    } else {
+      slide.addText(cmp.caption, {
+        x,
+        y: boxY + boxSize + 0.05,
+        w,
+        h: 0.28,
+        fontFace: brandKit.fonts.body,
+        fontSize: 9.5,
+        bold: false,
+        color: stripHash(brandKit.colors.text),
+        align: contentAlign,
+        valign: 'top',
+        margin: [0, 0, 0, 0],
+      });
+    }
   }
 }
 
-function addCalloutComponent(
+async function addCalloutComponent(
   slide: PptxGenJS.Slide,
   cmp: CalloutComponent,
   x: number,
@@ -680,12 +916,12 @@ function addCalloutComponent(
   w: number,
   h: number,
   brandKit: BrandKit
-): void {
+): Promise<void> {
   const toneMap = {
-    info: { bg: 'EFF6FF', accent: stripHash(brandKit.colors.primary), label: stripHash(brandKit.colors.primary) },
-    success: { bg: 'ECFDF5', accent: '059669', label: '065F46' },
-    warning: { bg: 'FFFBEB', accent: 'D97706', label: '92400E' },
-    danger: { bg: 'FEF2F2', accent: 'DC2626', label: '991B1B' },
+    info: { bg: 'EFF6FF', accent: stripHash(brandKit.colors.primary), label: stripHash(brandKit.colors.primary), defaultIcon: 'info' },
+    success: { bg: 'ECFDF5', accent: '059669', label: '065F46', defaultIcon: 'check-circle' },
+    warning: { bg: 'FFFBEB', accent: 'D97706', label: '92400E', defaultIcon: 'alert-triangle' },
+    danger: { bg: 'FEF2F2', accent: 'DC2626', label: '991B1B', defaultIcon: 'shield-check' },
   }[cmp.tone];
 
   slide.addShape('roundRect', {
@@ -706,27 +942,59 @@ function addCalloutComponent(
     line: { type: 'none' },
   });
 
+  const contentX = x + 0.14;
+  const contentW = Math.max(0.5, w - 0.22);
+  let hasHeaderRow = false;
+  let labelX = contentX;
+  let labelW = contentW;
+
+  if (cmp.showIcon) {
+    const iconData = await renderIconToPngDataUrl(
+      cmp.iconName || toneMap.defaultIcon,
+      `#${toneMap.accent}`,
+      96
+    );
+    if (iconData) {
+      hasHeaderRow = true;
+      slide.addImage({
+        data: iconData,
+        x: contentX,
+        y: y + 0.065,
+        w: 0.16,
+        h: 0.16,
+      });
+      labelX = contentX + 0.22;
+      labelW = Math.max(0.3, contentW - 0.22);
+    }
+  }
+
   if (cmp.label.trim()) {
+    hasHeaderRow = true;
     slide.addText(cmp.label.toUpperCase(), {
-      x: x + 0.14,
+      x: labelX,
       y: y + 0.06,
-      w: w - 0.22,
+      w: labelW,
       h: 0.18,
       fontFace: brandKit.fonts.heading,
-      fontSize: 7.5,
+      fontSize: 10.5,
       bold: true,
       color: toneMap.label,
+      align: 'left',
+      valign: 'middle',
       margin: [0, 0, 0, 0],
     });
   }
-  slide.addText(cmp.text, {
-    x: x + 0.14,
-    y: y + (cmp.label.trim() ? 0.23 : 0.08),
-    w: w - 0.22,
-    h: Math.max(0.2, h - (cmp.label.trim() ? 0.28 : 0.14)),
+  const bodyOpts: Record<string, unknown> = {
     fontFace: brandKit.fonts.body,
     fontSize: 9.5,
     color: stripHash(brandKit.colors.text),
+  };
+  slide.addText(parseBoldRuns(cmp.text, bodyOpts), {
+    x: contentX,
+    y: y + (hasHeaderRow ? 0.25 : 0.08),
+    w: contentW,
+    h: Math.max(0.2, h - (hasHeaderRow ? 0.3 : 0.14)),
+    align: 'left',
     valign: 'top',
     margin: [0, 0, 0, 0],
     lineSpacingMultiple: 1.15,
@@ -844,7 +1112,7 @@ function addBadgesComponent(
       w: bw,
       h: badgeH,
       fontFace: brandKit.fonts.heading,
-      fontSize: 8,
+      fontSize: 9.5,
       bold: true,
       color: colors.fg,
       align: 'center',
@@ -861,8 +1129,21 @@ function addDividerComponent(
   x: number,
   y: number,
   w: number,
+  h: number,
   brandKit: BrandKit
 ): void {
+  if (cmp.direction === 'vertical') {
+    const midX = x + w / 2 - 0.008;
+    slide.addShape('rect', {
+      x: midX,
+      y,
+      w: 0.016,
+      h: Math.max(0.25, h),
+      fill: { color: stripHash(brandKit.colors.border) },
+      line: { type: 'none' },
+    });
+    return;
+  }
   const midY = y + 0.12;
   const hasLabel = Boolean(cmp.label?.trim());
   if (!hasLabel) {
@@ -894,7 +1175,7 @@ function addDividerComponent(
       w: labelW,
       h: 0.24,
       fontFace: brandKit.fonts.heading,
-      fontSize: 7.5,
+      fontSize: 9.5,
       bold: true,
       color: stripHash(brandKit.colors.mutedText),
       align: 'center',
@@ -916,7 +1197,7 @@ function addDividerComponent(
       w: labelW,
       h: 0.24,
       fontFace: brandKit.fonts.heading,
-      fontSize: 7.5,
+      fontSize: 9.5,
       bold: true,
       color: stripHash(brandKit.colors.mutedText),
       align: 'left',
@@ -989,7 +1270,7 @@ function addMiniStepsComponent(
         w: Math.max(0.5, w - badgeSize - 0.1),
         h: 0.2,
         fontFace: brandKit.fonts.heading,
-        fontSize: 9.5,
+        fontSize: 10.5,
         bold: true,
         color: stripHash(brandKit.colors.primary),
         margin: [0, 0, 0, 0],
@@ -1001,8 +1282,8 @@ function addMiniStepsComponent(
           w: Math.max(0.5, w - badgeSize - 0.1),
           h: 0.22,
           fontFace: brandKit.fonts.body,
-          fontSize: 8.5,
-          color: stripHash(brandKit.colors.text),
+          fontSize: 9.5,
+          color: stripHash(brandKit.colors.mutedText),
           margin: [0, 0, 0, 0],
         });
       }
@@ -1053,7 +1334,7 @@ function addMiniStepsComponent(
       h: 0.22,
       align: 'center',
       fontFace: brandKit.fonts.heading,
-      fontSize: 8.5,
+      fontSize: 10.5,
       bold: true,
       color: stripHash(brandKit.colors.primary),
       margin: [0, 0, 0, 0],
@@ -1068,7 +1349,7 @@ function addMiniStepsComponent(
         align: 'center',
         valign: 'top',
         fontFace: brandKit.fonts.body,
-        fontSize: 7.5,
+        fontSize: 9.5,
         color: stripHash(brandKit.colors.mutedText),
         margin: [0, 0, 0, 0],
         lineSpacingMultiple: 1.1,
@@ -1085,13 +1366,40 @@ async function renderComponentsIntoRect(
   startY: number,
   innerW: number,
   bottomLimit: number,
-  brandKit: BrandKit
+  brandKit: BrandKit,
+  contentAlign: TextAlign = 'left',
+  contentVAlign: VerticalAlign = 'top'
 ): Promise<void> {
-  let cursorY = startY;
+  const availH = Math.max(0, bottomLimit - startY);
+  const gap = 0.1;
+  const estHeights: number[] = [];
+  let simY = startY;
   for (const cmp of components) {
+    const rem = bottomLimit - simY;
+    if (rem <= 0.18) break;
+    const h = estimateRenderHeight(cmp, innerW, rem);
+    estHeights.push(h);
+    simY += h + gap;
+  }
+  const totalEstH =
+    estHeights.reduce((sum, h) => sum + h, 0) + gap * Math.max(0, estHeights.length - 1);
+
+  let cursorY = startY;
+  if (contentVAlign === 'middle') {
+    cursorY = startY + Math.max(0, (availH - totalEstH) / 2);
+  } else if (contentVAlign === 'bottom') {
+    cursorY = startY + Math.max(0, availH - totalEstH);
+  }
+
+  for (let i = 0; i < components.length; i++) {
+    const cmp = components[i];
     const remainingH = bottomLimit - cursorY;
     if (remainingH <= 0.18) break;
-    const cmpH = estimateRenderHeight(cmp, innerW, remainingH);
+    const cmpH =
+      (cmp.type === 'image' || cmp.type === 'chart' || (cmp.type === 'divider' && cmp.direction === 'vertical')) &&
+      components.length === 1
+        ? remainingH
+        : estimateRenderHeight(cmp, innerW, remainingH);
 
     switch (cmp.type) {
       case 'text':
@@ -1113,10 +1421,19 @@ async function renderComponentsIntoRect(
         await addIconLabelComponent(slide, cmp, innerX, cursorY, innerW, cmpH, brandKit);
         break;
       case 'big-icon':
-        await addBigIconComponent(slide, cmp, innerX, cursorY, innerW, cmpH, brandKit);
+        await addBigIconComponent(
+          slide,
+          cmp,
+          innerX,
+          cursorY,
+          innerW,
+          cmpH,
+          brandKit,
+          contentAlign === 'left' ? 'center' : contentAlign
+        );
         break;
       case 'callout':
-        addCalloutComponent(slide, cmp, innerX, cursorY, innerW, cmpH, brandKit);
+        await addCalloutComponent(slide, cmp, innerX, cursorY, innerW, cmpH, brandKit);
         break;
       case 'progress-bar':
         addProgressBarComponent(slide, cmp, innerX, cursorY, innerW, brandKit);
@@ -1125,11 +1442,230 @@ async function renderComponentsIntoRect(
         addBadgesComponent(slide, cmp, innerX, cursorY, innerW, brandKit);
         break;
       case 'divider':
-        addDividerComponent(slide, cmp, innerX, cursorY, innerW, brandKit);
+        addDividerComponent(slide, cmp, innerX, cursorY, innerW, cmpH, brandKit);
         break;
+      case 'timeline': {
+        const tl = cmp as TimelineComponent;
+        const items = tl.items;
+        if (items.length === 0) break;
+        const dotColor = (status?: TimelineComponent['items'][number]['status']) =>
+          status === 'done'
+            ? '059669'
+            : status === 'in-progress'
+              ? stripHash(brandKit.colors.accent)
+              : '94A3B8';
+        if ((tl.direction ?? 'horizontal') === 'vertical') {
+          const stepH = cmpH / items.length;
+          if (items.length > 1) {
+            slide.addShape('rect', {
+              x: innerX + 0.1,
+              y: cursorY + 0.15,
+              w: 0.02,
+              h: Math.max(0.2, cmpH - stepH * 0.6),
+              fill: { color: stripHash(brandKit.colors.border) },
+              line: { type: 'none' },
+            });
+          }
+          items.forEach((item, idx) => {
+            const sy = cursorY + idx * stepH;
+            slide.addShape('ellipse', {
+              x: innerX + 0.03,
+              y: sy + 0.08,
+              w: 0.16,
+              h: 0.16,
+              fill: { color: dotColor(item.status) },
+              line: { color: 'FFFFFF', width: 1 },
+            });
+            slide.addText(
+              [
+                {
+                  text: `${item.date.toUpperCase()}  `,
+                  options: {
+                    fontSize: 10.5,
+                    bold: true,
+                    color: dotColor(item.status),
+                    fontFace: brandKit.fonts.heading,
+                  },
+                },
+                {
+                  text: item.title,
+                  options: {
+                    fontSize: 10.5,
+                    bold: true,
+                    color: stripHash(brandKit.colors.primary),
+                    fontFace: brandKit.fonts.heading,
+                  },
+                },
+              ],
+              {
+                x: innerX + 0.28,
+                y: sy + 0.03,
+                w: Math.max(0.5, innerW - 0.3),
+                h: 0.22,
+                margin: [0, 0, 0, 0],
+              }
+            );
+            if (item.description?.trim()) {
+              slide.addText(item.description, {
+                x: innerX + 0.28,
+                y: sy + 0.24,
+                w: Math.max(0.5, innerW - 0.3),
+                h: Math.max(0.2, stepH - 0.26),
+                fontSize: 9.5,
+                color: stripHash(brandKit.colors.mutedText),
+                fontFace: brandKit.fonts.body,
+                margin: [0, 0, 0, 0],
+              });
+            }
+          });
+        } else {
+          const stepW = innerW / items.length;
+          if (items.length > 1) {
+            slide.addShape('rect', {
+              x: innerX + stepW / 2,
+              y: cursorY + 0.27,
+              w: Math.max(0.1, innerW - stepW),
+              h: 0.025,
+              fill: { color: stripHash(brandKit.colors.border) },
+              line: { type: 'none' },
+            });
+          }
+          items.forEach((item, idx) => {
+            const sx = innerX + idx * stepW;
+            slide.addText(item.date.toUpperCase(), {
+              x: sx,
+              y: cursorY,
+              w: stepW,
+              h: 0.18,
+              align: 'center',
+              fontSize: 10.5,
+              bold: true,
+              color: dotColor(item.status),
+              fontFace: brandKit.fonts.heading,
+              margin: [0, 0, 0, 0],
+            });
+            slide.addShape('ellipse', {
+              x: sx + (stepW - 0.18) / 2,
+              y: cursorY + 0.19,
+              w: 0.18,
+              h: 0.18,
+              fill: { color: dotColor(item.status) },
+              line: { color: 'FFFFFF', width: 1 },
+            });
+            slide.addText(item.title, {
+              x: sx + 0.04,
+              y: cursorY + 0.42,
+              w: Math.max(0.4, stepW - 0.08),
+              h: 0.24,
+              align: 'center',
+              fontSize: 10.5,
+              bold: true,
+              color: stripHash(brandKit.colors.primary),
+              fontFace: brandKit.fonts.heading,
+              margin: [0, 0, 0, 0],
+              fit: 'shrink',
+            });
+            if (item.description?.trim()) {
+              slide.addText(item.description, {
+                x: sx + 0.04,
+                y: cursorY + 0.66,
+                w: Math.max(0.4, stepW - 0.08),
+                h: 0.34,
+                align: 'center',
+                fontSize: 9.5,
+                color: stripHash(brandKit.colors.mutedText),
+                fontFace: brandKit.fonts.body,
+                margin: [0, 0, 0, 0],
+              });
+            }
+          });
+        }
+        break;
+      }
+      case 'key-value': {
+        const kv = cmp as KeyValueComponent;
+        if (kv.items.length === 0) break;
+        const valColCount = Math.max(1, kv.items[0]?.values.length ?? 1);
+        const keyW = innerW * (valColCount === 1 ? 0.56 : 0.42);
+        const valW = (innerW - keyW) / valColCount;
+        const colW = [keyW, ...Array.from({ length: valColCount }, () => valW)];
+        const rowBorder: [
+          PptxGenJS.BorderProps,
+          PptxGenJS.BorderProps,
+          PptxGenJS.BorderProps,
+          PptxGenJS.BorderProps,
+        ] = [
+          { type: 'none' },
+          { type: 'none' },
+          { color: stripHash(brandKit.colors.border), pt: 0.5 },
+          { type: 'none' },
+        ];
+        const tableRows: PptxGenJS.TableRow[] = kv.items.map((row) => [
+          {
+            text: row.key,
+            options: {
+              align: 'left',
+              valign: 'middle',
+              fontFace: brandKit.fonts.body,
+              fontSize: 9.5,
+              color: stripHash(brandKit.colors.mutedText),
+              border: rowBorder,
+            },
+          },
+          ...Array.from({ length: valColCount }, (_, ci) => ({
+            text: row.values[ci] ?? '',
+            options: {
+              align: 'right' as const,
+              valign: 'middle' as const,
+              fontFace: brandKit.fonts.heading,
+              fontSize: 9.5,
+              bold: true,
+              color: stripHash(brandKit.colors.primary),
+              border: rowBorder,
+            },
+          })),
+        ]);
+        slide.addTable(tableRows, {
+          x: innerX,
+          y: cursorY,
+          w: innerW,
+          colW,
+          rowH: Math.max(0.28, cmpH / kv.items.length),
+          margin: [3, 2, 3, 2],
+        });
+        break;
+      }
       case 'mini-steps':
         addMiniStepsComponent(slide, cmp, innerX, cursorY, innerW, brandKit);
         break;
+      case 'spacer': {
+        const sp = cmp as SpacerComponent;
+        const arrow = sp.arrow ?? 'none';
+        if (arrow !== 'none') {
+          const shapeMap = {
+            down: 'downArrow',
+            up: 'upArrow',
+            right: 'rightArrow',
+            left: 'leftArrow',
+          } as const;
+          const isVert = arrow === 'down' || arrow === 'up';
+          const aw = isVert
+            ? Math.max(0.16, Math.min(0.42, cmpH * 0.72))
+            : Math.max(0.24, Math.min(0.55, cmpH * 1.15));
+          const ah = isVert
+            ? Math.max(0.14, Math.min(0.42, cmpH * 0.82))
+            : Math.max(0.14, Math.min(0.32, cmpH * 0.62));
+          slide.addShape(shapeMap[arrow], {
+            x: innerX + (innerW - aw) / 2,
+            y: cursorY + (cmpH - ah) / 2,
+            w: aw,
+            h: ah,
+            fill: { color: stripHash(brandKit.colors.accent) },
+            line: { type: 'none' },
+          });
+        }
+        break;
+      }
     }
 
     cursorY += cmpH + 0.12;
@@ -1153,7 +1689,9 @@ async function renderModuleToPptx(
       w: rect.w,
       h: rect.h,
       fill: { color: stripHash(brandKit.colors.background) },
-      line: { color: stripHash(brandKit.colors.border), width: isSub ? 0.5 : 0.75 },
+      line: mod.hideBorder
+        ? { type: 'none' }
+        : { color: stripHash(brandKit.colors.border), width: isSub ? 0.5 : 0.75 },
       rectRadius: Math.max(0.03, 0.07 - depth * 0.015),
     });
   } else if (mod.style === 'tinted') {
@@ -1163,10 +1701,12 @@ async function renderModuleToPptx(
       w: rect.w,
       h: rect.h,
       fill: { color: stripHash(brandKit.colors.surface) },
-      line: { color: stripHash(brandKit.colors.border), width: 0.5 },
+      line: mod.hideBorder
+        ? { type: 'none' }
+        : { color: stripHash(brandKit.colors.border), width: 0.5 },
       rectRadius: Math.max(0.03, 0.07 - depth * 0.015),
     });
-  } else {
+  } else if (!mod.hideBorder) {
     // Minimal style: subtle top accent rule only
     slide.addShape('rect', {
       x: rect.x,
@@ -1242,7 +1782,9 @@ async function renderModuleToPptx(
     cursorY,
     innerW,
     bottomLimit,
-    brandKit
+    brandKit,
+    mod.contentAlign ?? 'left',
+    mod.contentVAlign ?? 'top'
   );
 }
 

@@ -7,6 +7,7 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  Play,
   Upload,
 } from 'lucide-react';
 import { useRef } from 'react';
@@ -26,6 +27,7 @@ interface TopBarProps {
   onOpenBrandKitModal: () => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
+  onPreviewFullScreen: () => void;
   onExportPptx: (scope: 'deck' | 'current-slide') => void;
 }
 
@@ -43,6 +45,7 @@ export function TopBar({
   onOpenBrandKitModal,
   onExportJson,
   onImportJson,
+  onPreviewFullScreen,
   onExportPptx,
 }: TopBarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -142,7 +145,16 @@ export function TopBar({
 
         <div className="h-6 w-px bg-slate-200" />
 
-        {/* PPTX Export */}
+        {/* Full-screen presentation preview & PPTX Export */}
+        <button
+          type="button"
+          onClick={onPreviewFullScreen}
+          title="Full-screen preview (slideshow)"
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <Play className="h-3.5 w-3.5 text-teal-600" />
+          <span className="hidden lg:inline">Preview</span>
+        </button>
         <button
           type="button"
           disabled={isExporting}

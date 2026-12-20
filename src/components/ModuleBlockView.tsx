@@ -21,18 +21,45 @@ import type {
   DividerComponent,
   IconLabelComponent,
   ImageComponent,
+  KeyValueComponent,
   KpiComponent,
   MiniStepsComponent,
   Module,
   ProgressBarComponent,
   SlideComponent,
+  SpacerComponent,
   SubModule,
   TableComponent,
   TextComponent,
+  TimelineComponent,
 } from '../types/deck';
 import { getBusinessIcon } from '../core/icons';
 import type { DensityWarning } from '../core/densityCheck';
-import { AlertTriangle, GripVertical, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  GripVertical,
+  Minus,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
+
+function renderRichText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
 
 interface ChartPreviewProps {
   cmp: ChartComponent;
@@ -77,8 +104,8 @@ function ChartPreview({ cmp, brandKit }: ChartPreviewProps) {
     let angleAcc = -Math.PI / 2;
 
     return (
-      <div className="w-full rounded bg-white/70 p-1.5">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full">
+      <div className="flex min-h-0 w-full flex-1 flex-col rounded bg-white/70 p-1.5">
+        <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="min-h-0 h-full w-full flex-1">
           {cmp.title && (
             <text
               x={width / 2}
@@ -145,8 +172,8 @@ function ChartPreview({ cmp, brandKit }: ChartPreviewProps) {
     const hPlotW = width - labelW - 34;
     const rowH = plotH / Math.max(1, labels.length);
     return (
-      <div className="w-full rounded bg-white/70 p-1.5">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full">
+      <div className="flex min-h-0 w-full flex-1 flex-col rounded bg-white/70 p-1.5">
+        <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="min-h-0 h-full w-full flex-1">
           {cmp.title && (
             <text
               x={width / 2}
@@ -227,8 +254,8 @@ function ChartPreview({ cmp, brandKit }: ChartPreviewProps) {
   const ticks = [0, 0.5, 1];
 
   return (
-    <div className="w-full rounded bg-white/70 p-1.5">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full">
+    <div className="flex min-h-0 w-full flex-1 flex-col rounded bg-white/70 p-1.5">
+      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="min-h-0 h-full w-full flex-1">
         {cmp.title && (
           <text
             x={width / 2}
@@ -383,14 +410,23 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
         return (
           <ul className={`list-disc space-y-0.5 pl-3.5 leading-snug ${sizeClass}`} style={{ color: brandKit.colors.text }}>
             {t.bullets.map((b, i) => (
-              <li key={i}>{b || <span className="italic opacity-50">Empty bullet</span>}</li>
+              <li key={i}>{b ? renderRichText(b) : <span className="italic opacity-50">Empty bullet</span>}</li>
             ))}
           </ul>
         );
       }
+      if (t.mode === 'numbered') {
+        return (
+          <ol className={`list-decimal space-y-0.5 pl-4 leading-snug ${sizeClass}`} style={{ color: brandKit.colors.text }}>
+            {t.bullets.map((b, i) => (
+              <li key={i}>{b ? renderRichText(b) : <span className="italic opacity-50">Empty item</span>}</li>
+            ))}
+          </ol>
+        );
+      }
       return (
         <p className={`whitespace-pre-wrap leading-snug ${sizeClass}`} style={{ color: brandKit.colors.text }}>
-          {t.content || <span className="italic opacity-50">Enter short text...</span>}
+          {t.content ? renderRichText(t.content) : <span className="italic opacity-50">Enter short text...</span>}
         </p>
       );
     }
@@ -467,39 +503,78 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
 
     case 'table': {
       const tbl = cmp as TableComponent;
+      const zebra = tbl.zebra !== false;
+      const hideV = tbl.hideVerticalBorders === true;
+      const getAlignCls = (ci: number) => {
+        const a = tbl.columnAligns?.[ci] ?? (ci === 0 ? 'left' : 'right');
+        return a === 'center' ? 'text-center' : a === 'right' ? 'text-right' : 'text-left';
+      };
+      const highlightBg = `${brandKit.colors.accent}22`;
       return (
-        <div className="overflow-hidden rounded border" style={{ borderColor: brandKit.colors.border }}>
-          <table className="w-full border-collapse text-[8.5px]">
+        <div
+          className="overflow-hidden rounded border"
+          style={{ borderColor: brandKit.colors.border }}
+        >
+          <table className="w-full border-collapse text-[9px]">
             <thead>
-              <tr style={{ backgroundColor: brandKit.colors.primary, color: '#FFFFFF' }}>
-                {tbl.headers.map((h, i) => (
-                  <th
-                    key={i}
-                    className={`px-1.5 py-1 font-semibold ${i === 0 ? 'text-left' : 'text-right'}`}
-                    style={{ fontFamily: brandKit.fonts.heading }}
-                  >
-                    {h}
-                  </th>
-                ))}
+              <tr className="text-[10px]" style={{ backgroundColor: brandKit.colors.primary, color: '#FFFFFF' }}>
+                {tbl.headers.map((h, i) => {
+                  const isHlCol = tbl.highlightCol === i;
+                  return (
+                    <th
+                      key={i}
+                      className={`px-1.5 py-1 font-semibold ${getAlignCls(i)}`}
+                      style={{
+                        fontFamily: brandKit.fonts.heading,
+                        backgroundColor: isHlCol ? brandKit.colors.accent : brandKit.colors.primary,
+                        borderLeft: !hideV && i > 0 ? `1px solid ${brandKit.colors.border}55` : undefined,
+                      }}
+                    >
+                      {h}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
-              {tbl.rows.map((row, ri) => (
-                <tr
-                  key={ri}
-                  style={{
-                    backgroundColor: ri % 2 === 1 ? brandKit.colors.surface : brandKit.colors.background,
-                    color: brandKit.colors.text,
-                    borderTop: `1px solid ${brandKit.colors.border}`,
-                  }}
-                >
-                  {tbl.headers.map((_, ci) => (
-                    <td key={ci} className={`px-1.5 py-1 ${ci === 0 ? 'text-left font-medium' : 'text-right'}`}>
-                      {row[ci] ?? ''}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+              {tbl.rows.map((row, ri) => {
+                const isHlRow = tbl.highlightRow === ri;
+                const rowBg = isHlRow
+                  ? highlightBg
+                  : zebra && ri % 2 === 1
+                    ? brandKit.colors.surface
+                    : brandKit.colors.background;
+                return (
+                  <tr
+                    key={ri}
+                    style={{
+                      backgroundColor: rowBg,
+                      color: isHlRow ? brandKit.colors.primary : brandKit.colors.text,
+                      borderTop: `1px solid ${brandKit.colors.border}`,
+                    }}
+                  >
+                    {tbl.headers.map((_, ci) => {
+                      const isHlCol = tbl.highlightCol === ci;
+                      const isHl = isHlRow || isHlCol;
+                      return (
+                        <td
+                          key={ci}
+                          className={`px-1.5 py-1 ${getAlignCls(ci)} ${
+                            isHl ? 'font-bold' : ci === 0 ? 'font-medium' : ''
+                          }`}
+                          style={{
+                            backgroundColor: isHlCol && !isHlRow ? highlightBg : undefined,
+                            color: isHl ? brandKit.colors.primary : undefined,
+                            borderLeft: !hideV && ci > 0 ? `1px solid ${brandKit.colors.border}` : undefined,
+                          }}
+                        >
+                          {row[ci] ?? ''}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -509,20 +584,20 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
     case 'image': {
       const img = cmp as ImageComponent;
       return (
-        <div className="space-y-1">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-1">
           {img.dataUrl ? (
             <img
               src={img.dataUrl}
               alt={img.caption || 'Slide image'}
-              className={`max-h-28 w-full rounded ${img.fit === 'cover' ? 'object-cover' : 'object-contain'}`}
+              className={`min-h-0 w-full flex-1 rounded ${img.fit === 'cover' ? 'object-cover' : 'object-contain'}`}
             />
           ) : (
-            <div className="flex h-20 items-center justify-center rounded border border-dashed border-slate-300 text-[9.5px] text-slate-400">
+            <div className="flex min-h-10 w-full flex-1 items-center justify-center rounded border border-dashed border-slate-300 text-[9.5px] text-slate-400">
               No image selected
             </div>
           )}
           {img.caption && (
-            <p className="text-center text-[8.5px] italic" style={{ color: brandKit.colors.mutedText }}>
+            <p className="shrink-0 text-center text-[8.5px] italic" style={{ color: brandKit.colors.mutedText }}>
               {img.caption}
             </p>
           )}
@@ -573,15 +648,70 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
       );
     }
 
+    case 'spacer': {
+      const sp = cmp as SpacerComponent;
+      const heightIn =
+        typeof sp.customHeightIn === 'number' && Number.isFinite(sp.customHeightIn) && sp.customHeightIn > 0
+          ? sp.customHeightIn
+          : sp.size === 'sm'
+            ? 0.15
+            : sp.size === 'lg'
+              ? 0.5
+              : sp.size === 'xl'
+                ? 0.8
+                : 0.3;
+      const heightPx = Math.round(heightIn * 72);
+      const arrow = sp.arrow ?? 'none';
+      const ArrowIcon =
+        arrow === 'down'
+          ? ArrowDown
+          : arrow === 'up'
+            ? ArrowUp
+            : arrow === 'right'
+              ? ArrowRight
+              : arrow === 'left'
+                ? ArrowLeft
+                : null;
+      const iconPx = Math.max(11, Math.min(28, heightPx - 2));
+      return (
+        <div
+          className="relative flex w-full shrink-0 items-center justify-center rounded border border-dashed border-transparent transition-colors hover:border-slate-300/80"
+          style={{ height: `${heightPx}px` }}
+          title={`Spacer (${heightIn.toFixed(2)} in)`}
+        >
+          {ArrowIcon && (
+            <ArrowIcon
+              style={{ width: `${iconPx}px`, height: `${iconPx}px`, color: brandKit.colors.accent }}
+              strokeWidth={2.2}
+            />
+          )}
+        </div>
+      );
+    }
+
     case 'big-icon': {
       const bi = cmp as BigIconComponent;
       const Icon = getBusinessIcon(bi.iconName);
       const boxCls =
-        bi.size === 'xl' ? 'h-16 w-16' : bi.size === 'md' ? 'h-10 w-10' : 'h-13 w-13';
+        bi.size === 'sm' ? 'h-7 w-7' : bi.size === 'md' ? 'h-10 w-10' : 'h-13 w-13';
       const iconCls =
-        bi.size === 'xl' ? 'h-9 w-9' : bi.size === 'md' ? 'h-5 w-5' : 'h-7 w-7';
+        bi.size === 'sm' ? 'h-4 w-4' : bi.size === 'md' ? 'h-5 w-5' : 'h-7 w-7';
+      const captionPos = bi.captionPosition ?? 'bottom';
+      const captionMode = bi.captionMode ?? 'paragraph';
+      const bullets = (bi.captionBullets ?? []).filter((b) => b.trim().length > 0);
+      const hasCaptionContent =
+        bi.showCaption &&
+        (captionMode === 'bullets' ? bullets.length > 0 : Boolean(bi.caption.trim()));
+      const isRight = captionPos === 'right';
+
       return (
-        <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-1">
+        <div
+          className={`flex gap-2 py-1 ${
+            isRight
+              ? 'w-full flex-row items-center justify-start'
+              : 'flex-col items-center justify-center'
+          }`}
+        >
           <div
             className={`flex ${boxCls} shrink-0 items-center justify-center rounded-xl border`}
             style={{
@@ -592,12 +722,27 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
           >
             <Icon className={iconCls} strokeWidth={1.8} />
           </div>
-          {bi.showCaption && bi.caption.trim() && (
-            <div
-              className="text-center text-[9.5px] font-bold leading-tight"
-              style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
-            >
-              {bi.caption}
+          {hasCaptionContent && (
+            <div className={isRight ? 'min-w-0 flex-1 text-left' : 'max-w-full text-center'}>
+              {captionMode === 'bullets' ? (
+                <ul
+                  className={`list-disc space-y-0.5 pl-3.5 text-[9px] leading-snug ${
+                    isRight ? 'text-left' : 'inline-block text-left'
+                  }`}
+                  style={{ color: brandKit.colors.text }}
+                >
+                  {bullets.map((b, i) => (
+                    <li key={i}>{b}</li>
+                  ))}
+                </ul>
+              ) : (
+                <div
+                  className="whitespace-pre-wrap text-[9px] leading-snug"
+                  style={{ color: brandKit.colors.text, fontFamily: brandKit.fonts.body }}
+                >
+                  {bi.caption}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -607,26 +752,37 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
     case 'callout': {
       const co = cmp as CalloutComponent;
       const toneMap = {
-        info: { bg: '#EFF6FF', accent: brandKit.colors.primary, label: brandKit.colors.primary },
-        success: { bg: '#ECFDF5', accent: '#059669', label: '#065F46' },
-        warning: { bg: '#FFFBEB', accent: '#D97706', label: '#92400E' },
-        danger: { bg: '#FEF2F2', accent: '#DC2626', label: '#991B1B' },
+        info: { bg: '#EFF6FF', accent: brandKit.colors.primary, label: brandKit.colors.primary, defaultIcon: 'info' },
+        success: { bg: '#ECFDF5', accent: '#059669', label: '#065F46', defaultIcon: 'check-circle' },
+        warning: { bg: '#FFFBEB', accent: '#D97706', label: '#92400E', defaultIcon: 'alert-triangle' },
+        danger: { bg: '#FEF2F2', accent: '#DC2626', label: '#991B1B', defaultIcon: 'shield-check' },
       }[co.tone];
+      const CalloutIcon = co.showIcon ? getBusinessIcon(co.iconName || toneMap.defaultIcon) : null;
       return (
         <div
           className="relative overflow-hidden rounded-r-md px-2.5 py-1.5"
           style={{ backgroundColor: toneMap.bg, borderLeft: `3.5px solid ${toneMap.accent}` }}
         >
-          {co.label.trim() && (
-            <div
-              className="text-[8px] font-bold uppercase tracking-wider"
-              style={{ color: toneMap.label, fontFamily: brandKit.fonts.heading }}
-            >
-              {co.label}
+          {(CalloutIcon || co.label.trim()) && (
+            <div className="flex h-3 items-center gap-1.5">
+              {CalloutIcon && (
+                <CalloutIcon
+                  className="h-3 w-3 shrink-0"
+                  style={{ color: toneMap.accent }}
+                />
+              )}
+              {co.label.trim() && (
+                <div
+                  className="text-[10px] font-bold uppercase tracking-wider leading-none"
+                  style={{ color: toneMap.label, fontFamily: brandKit.fonts.heading }}
+                >
+                  {co.label}
+                </div>
+              )}
             </div>
           )}
-          <div className="mt-0.5 text-[9.5px] leading-snug" style={{ color: brandKit.colors.text }}>
-            {co.text}
+          <div className="mt-0.5 text-left text-[9px] leading-snug" style={{ color: brandKit.colors.text }}>
+            {renderRichText(co.text)}
           </div>
         </div>
       );
@@ -686,7 +842,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
             return (
               <span
                 key={idx}
-                className="inline-flex items-center rounded-full border px-2 py-0.5 text-[8.5px] font-bold leading-none"
+                className="inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-bold leading-none"
                 style={{ backgroundColor: colors.bg, color: colors.fg, borderColor: colors.bd }}
               >
                 {item.text}
@@ -700,6 +856,29 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
     case 'divider': {
       const dv = cmp as DividerComponent;
       const hasLabel = Boolean(dv.label?.trim());
+      if (dv.direction === 'vertical') {
+        return (
+          <div className="flex h-full min-h-8 flex-1 flex-col items-center justify-center gap-1.5 py-0.5">
+            {hasLabel && dv.align === 'center' && (
+              <div className="w-px flex-1" style={{ backgroundColor: brandKit.colors.border }} />
+            )}
+            {hasLabel && (
+              <span
+                className="shrink-0 text-[9px] font-bold uppercase tracking-wider"
+                style={{
+                  color: brandKit.colors.mutedText,
+                  fontFamily: brandKit.fonts.heading,
+                  writingMode: 'vertical-rl',
+                  transform: 'rotate(180deg)',
+                }}
+              >
+                {dv.label}
+              </span>
+            )}
+            <div className="w-px flex-1" style={{ backgroundColor: brandKit.colors.border }} />
+          </div>
+        );
+      }
       return (
         <div className="flex items-center gap-2 py-0.5">
           {hasLabel && dv.align === 'center' && (
@@ -707,13 +886,139 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
           )}
           {hasLabel && (
             <span
-              className="shrink-0 text-[8px] font-bold uppercase tracking-wider"
+              className="shrink-0 text-[9px] font-bold uppercase tracking-wider"
               style={{ color: brandKit.colors.mutedText, fontFamily: brandKit.fonts.heading }}
             >
               {dv.label}
             </span>
           )}
           <div className="h-px flex-1" style={{ backgroundColor: brandKit.colors.border }} />
+        </div>
+      );
+    }
+
+    case 'timeline': {
+      const tl = cmp as TimelineComponent;
+      const items = tl.items;
+      if (items.length === 0) return null;
+      const dotColor = (status?: TimelineComponent['items'][number]['status']) =>
+        status === 'done'
+          ? '#059669'
+          : status === 'in-progress'
+            ? brandKit.colors.accent
+            : '#94A3B8';
+
+      if ((tl.direction ?? 'horizontal') === 'vertical') {
+        return (
+          <div className="relative space-y-2 py-0.5 pl-5">
+            {items.length > 1 && (
+              <div
+                className="absolute bottom-2 left-[7px] top-2 w-[1.5px]"
+                style={{ backgroundColor: brandKit.colors.border }}
+              />
+            )}
+            {items.map((item, i) => (
+              <div key={i} className="relative">
+                <span
+                  className="absolute -left-5 top-1 h-3 w-3 rounded-full border-2 border-white shadow-2xs"
+                  style={{ backgroundColor: dotColor(item.status) }}
+                />
+                <div className="flex items-baseline gap-1.5">
+                  <span
+                    className="shrink-0 text-[10px] font-bold uppercase"
+                    style={{ color: dotColor(item.status), fontFamily: brandKit.fonts.heading }}
+                  >
+                    {item.date}
+                  </span>
+                  <span
+                    className="truncate text-[10px] font-bold leading-tight"
+                    style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
+                  >
+                    {item.title}
+                  </span>
+                </div>
+                {item.description && (
+                  <div className="text-[9px] leading-snug" style={{ color: brandKit.colors.mutedText }}>
+                    {item.description}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      return (
+        <div className="relative w-full py-1">
+          {items.length > 1 && (
+            <div
+              className="absolute left-4 right-4 top-[22px] h-[2px]"
+              style={{ backgroundColor: brandKit.colors.border }}
+            />
+          )}
+          <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+            {items.map((item, i) => (
+              <div key={i} className="relative flex flex-col items-center text-center">
+                <span
+                  className="mb-1 text-[10px] font-bold uppercase leading-none"
+                  style={{ color: dotColor(item.status), fontFamily: brandKit.fonts.heading }}
+                >
+                  {item.date}
+                </span>
+                <span
+                  className="relative z-10 h-3 w-3 rounded-full border-2 border-white shadow-2xs"
+                  style={{ backgroundColor: dotColor(item.status) }}
+                />
+                <div
+                  className="mt-1 line-clamp-2 text-[10px] font-bold leading-tight"
+                  style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
+                >
+                  {item.title}
+                </div>
+                {item.description && (
+                  <div className="mt-0.5 line-clamp-2 text-[9px] leading-snug" style={{ color: brandKit.colors.mutedText }}>
+                    {item.description}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    case 'key-value': {
+      const kv = cmp as KeyValueComponent;
+      if (kv.items.length === 0) return null;
+      const valColCount = Math.max(1, kv.items[0]?.values.length ?? 1);
+      return (
+        <div className="w-full divide-y" style={{ borderColor: brandKit.colors.border }}>
+          {kv.items.map((row, ri) => (
+            <div
+              key={ri}
+              className="grid items-baseline gap-2 py-1 text-[9px]"
+              style={{
+                borderColor: brandKit.colors.border,
+                gridTemplateColumns: `minmax(0, 1.4fr) repeat(${valColCount}, minmax(0, 1fr))`,
+              }}
+            >
+              <span
+                className="min-w-0 truncate text-left font-medium"
+                style={{ color: brandKit.colors.mutedText }}
+              >
+                {row.key}
+              </span>
+              {Array.from({ length: valColCount }).map((_, ci) => (
+                <span
+                  key={ci}
+                  className="min-w-0 truncate text-right font-bold"
+                  style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
+                >
+                  {row.values[ci] ?? ''}
+                </span>
+              ))}
+            </div>
+          ))}
         </div>
       );
     }
@@ -743,13 +1048,13 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   {i + 1}
                 </span>
                 <div
-                  className="text-[9.5px] font-bold leading-tight"
+                  className="text-[10px] font-bold leading-tight"
                   style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
                 >
                   {step.title}
                 </div>
                 {step.description && (
-                  <div className="mt-0.5 text-[8.5px] leading-snug" style={{ color: brandKit.colors.text }}>
+                  <div className="mt-0.5 text-[9px] leading-snug" style={{ color: brandKit.colors.mutedText }}>
                     {step.description}
                   </div>
                 )}
@@ -783,13 +1088,13 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   {i + 1}
                 </span>
                 <div
-                  className="mt-1 line-clamp-1 text-[9px] font-bold leading-tight"
+                  className="mt-1 line-clamp-1 text-[10px] font-bold leading-tight"
                   style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
                 >
                   {step.title}
                 </div>
                 {step.description && (
-                  <div className="mt-0.5 line-clamp-2 text-[8px] leading-tight" style={{ color: brandKit.colors.mutedText }}>
+                  <div className="mt-0.5 line-clamp-2 text-[9px] leading-tight" style={{ color: brandKit.colors.mutedText }}>
                     {step.description}
                   </div>
                 )}
@@ -810,6 +1115,7 @@ interface SubModuleNodeProps {
   scale: number;
   onSelectParent: () => void;
   onSelectSubModule?: (subModuleId: string) => void;
+  onSelectComponent?: (subModuleId: string | null, componentId: string) => void;
   onReorderSubModules?: (parentId: string, activeId: string, overId: string) => void;
   depth: number;
 }
@@ -822,6 +1128,7 @@ function SubModuleNode({
   scale,
   onSelectParent,
   onSelectSubModule,
+  onSelectComponent,
   onReorderSubModules,
   depth,
 }: SubModuleNodeProps) {
@@ -854,18 +1161,22 @@ function SubModuleNode({
     sub.style === 'card'
       ? {
           backgroundColor: brandKit.colors.background,
-          border: `1px solid ${subSelected ? brandKit.colors.accent : brandKit.colors.border}`,
+          border: sub.hideBorder
+            ? 'none'
+            : `1px solid ${subSelected ? brandKit.colors.accent : brandKit.colors.border}`,
           borderRadius: '5px',
         }
       : sub.style === 'tinted'
         ? {
             backgroundColor: brandKit.colors.surface,
-            border: `1px solid ${subSelected ? brandKit.colors.accent : brandKit.colors.border}`,
+            border: sub.hideBorder
+              ? 'none'
+              : `1px solid ${subSelected ? brandKit.colors.accent : brandKit.colors.border}`,
             borderRadius: '5px',
           }
         : {
             backgroundColor: 'transparent',
-            borderTop: `2px solid ${brandKit.colors.accent}`,
+            borderTop: sub.hideBorder ? 'none' : `2px solid ${brandKit.colors.accent}`,
             borderRadius: '0px',
           };
 
@@ -956,6 +1267,7 @@ function SubModuleNode({
                   scale={scale}
                   onSelectParent={onSelectParent}
                   onSelectSubModule={onSelectSubModule}
+                  onSelectComponent={onSelectComponent}
                   onReorderSubModules={onReorderSubModules}
                   depth={depth + 1}
                 />
@@ -964,14 +1276,50 @@ function SubModuleNode({
           </DndContext>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
+        <div
+          className={`flex min-h-0 flex-1 flex-col gap-1 overflow-hidden ${
+            sub.contentVAlign === 'middle'
+              ? 'justify-center'
+              : sub.contentVAlign === 'bottom'
+                ? 'justify-end'
+                : 'justify-start'
+          } ${
+            sub.contentAlign === 'center'
+              ? 'items-center text-center'
+              : sub.contentAlign === 'right'
+                ? 'items-end text-right'
+                : 'items-stretch text-left'
+          }`}
+        >
           {sub.components.length === 0 ? (
-            <div className="flex h-full min-h-5 items-center justify-center rounded border border-dashed border-slate-300/80 px-1 text-center text-[8px] text-slate-400">
+            <div className="flex h-full min-h-5 w-full items-center justify-center rounded border border-dashed border-slate-300/80 px-1 text-center text-[8px] text-slate-400">
               Empty cell
             </div>
           ) : (
             sub.components.map((cmp) => (
-              <ComponentPreview key={cmp.id} cmp={cmp} brandKit={brandKit} />
+              <div
+                key={cmp.id}
+                onClick={(e) => {
+                  if (!onSelectComponent) return;
+                  e.stopPropagation();
+                  onSelectParent();
+                  onSelectSubModule?.(sub.id);
+                  onSelectComponent(sub.id, cmp.id);
+                }}
+                className={`${
+                  onSelectComponent ? 'cursor-pointer rounded transition-shadow hover:ring-1 hover:ring-teal-400/70' : ''
+                } ${
+                  cmp.type === 'image' ||
+                  cmp.type === 'chart' ||
+                  (cmp.type === 'divider' && cmp.direction === 'vertical')
+                    ? 'flex min-h-0 w-full flex-1 flex-col'
+                    : cmp.type === 'big-icon' && sub.contentAlign && sub.contentAlign !== 'left'
+                      ? 'max-w-full'
+                      : 'w-full'
+                }`}
+              >
+                <ComponentPreview cmp={cmp} brandKit={brandKit} />
+              </div>
             ))
           )}
         </div>
@@ -989,6 +1337,7 @@ interface ModuleBlockViewProps {
   warning: DensityWarning;
   onSelect: () => void;
   onSelectSubModule?: (subModuleId: string) => void;
+  onSelectComponent?: (subModuleId: string | null, componentId: string) => void;
   onReorderSubModules?: (parentId: string, activeId: string, overId: string) => void;
   compact?: boolean;
 }
@@ -1002,6 +1351,7 @@ export function ModuleBlockView({
   warning,
   onSelect,
   onSelectSubModule,
+  onSelectComponent,
   onReorderSubModules,
   compact = false,
 }: ModuleBlockViewProps) {
@@ -1023,18 +1373,22 @@ export function ModuleBlockView({
     module.style === 'card'
       ? {
           backgroundColor: brandKit.colors.background,
-          border: `1px solid ${isSelected ? brandKit.colors.accent : brandKit.colors.border}`,
+          border: module.hideBorder
+            ? 'none'
+            : `1px solid ${isSelected ? brandKit.colors.accent : brandKit.colors.border}`,
           borderRadius: '6px',
         }
       : module.style === 'tinted'
         ? {
             backgroundColor: brandKit.colors.surface,
-            border: `1px solid ${isSelected ? brandKit.colors.accent : brandKit.colors.border}`,
+            border: module.hideBorder
+              ? 'none'
+              : `1px solid ${isSelected ? brandKit.colors.accent : brandKit.colors.border}`,
             borderRadius: '6px',
           }
         : {
             backgroundColor: 'transparent',
-            borderTop: `2.5px solid ${brandKit.colors.accent}`,
+            borderTop: module.hideBorder ? 'none' : `2.5px solid ${brandKit.colors.accent}`,
             borderRadius: '0px',
           };
 
@@ -1111,6 +1465,7 @@ export function ModuleBlockView({
                   scale={scale}
                   onSelectParent={onSelect}
                   onSelectSubModule={onSelectSubModule}
+                  onSelectComponent={onSelectComponent}
                   onReorderSubModules={onReorderSubModules}
                   depth={1}
                 />
@@ -1119,14 +1474,49 @@ export function ModuleBlockView({
           </DndContext>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
+        <div
+          className={`flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden ${
+            module.contentVAlign === 'middle'
+              ? 'justify-center'
+              : module.contentVAlign === 'bottom'
+                ? 'justify-end'
+                : 'justify-start'
+          } ${
+            module.contentAlign === 'center'
+              ? 'items-center text-center'
+              : module.contentAlign === 'right'
+                ? 'items-end text-right'
+                : 'items-stretch text-left'
+          }`}
+        >
           {module.components.length === 0 ? (
-            <div className="flex h-full min-h-12 items-center justify-center rounded border border-dashed border-slate-300/80 px-2 text-center text-[9.5px] text-slate-400">
+            <div className="flex h-full min-h-12 w-full items-center justify-center rounded border border-dashed border-slate-300/80 px-2 text-center text-[9.5px] text-slate-400">
               Empty cell — click to add components
             </div>
           ) : (
             module.components.map((cmp) => (
-              <ComponentPreview key={cmp.id} cmp={cmp} brandKit={brandKit} />
+              <div
+                key={cmp.id}
+                onClick={(e) => {
+                  if (!onSelectComponent) return;
+                  e.stopPropagation();
+                  onSelect();
+                  onSelectComponent(null, cmp.id);
+                }}
+                className={`${
+                  onSelectComponent ? 'cursor-pointer rounded transition-shadow hover:ring-1 hover:ring-teal-400/70' : ''
+                } ${
+                  cmp.type === 'image' ||
+                  cmp.type === 'chart' ||
+                  (cmp.type === 'divider' && cmp.direction === 'vertical')
+                    ? 'flex min-h-0 w-full flex-1 flex-col'
+                    : cmp.type === 'big-icon' && module.contentAlign && module.contentAlign !== 'left'
+                      ? 'max-w-full'
+                      : 'w-full'
+                }`}
+              >
+                <ComponentPreview cmp={cmp} brandKit={brandKit} />
+              </div>
             ))
           )}
         </div>

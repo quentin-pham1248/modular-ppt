@@ -1,15 +1,23 @@
 import {
+  AlignCenter,
   AlignLeft,
+  AlignRight,
   ArrowDown,
+  ArrowDownToLine,
   ArrowUp,
+  ArrowUpDown,
+  ArrowUpToLine,
   BarChart3,
+  CalendarClock,
   ChevronRight,
   Columns3,
   Eye,
   EyeOff,
+  FoldVertical,
   Hash,
   Image as ImageIcon,
   Layers,
+  List,
   ListOrdered,
   Merge,
   MessageSquareQuote,
@@ -23,7 +31,7 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   ComponentType,
   LayoutId,
@@ -34,6 +42,8 @@ import type {
   SlideComponent,
   SplitDirection,
   SubModule,
+  TextAlign,
+  VerticalAlign,
 } from '../types/deck';
 import {
   getLayoutDefinition,
@@ -61,11 +71,14 @@ const COMPONENT_CATALOG: { type: ComponentType; label: string; Icon: typeof Alig
   { type: 'divider', label: 'Divider', Icon: Minus },
   { type: 'icon-label', label: 'Icon + Label', Icon: Sparkles },
   { type: 'image', label: 'Image', Icon: ImageIcon },
+  { type: 'key-value', label: 'Key-Value', Icon: List },
   { type: 'kpi', label: 'KPI Card', Icon: Hash },
   { type: 'mini-steps', label: 'Mini Steps', Icon: ListOrdered },
   { type: 'progress-bar', label: 'Progress Bar', Icon: SlidersHorizontal },
+  { type: 'spacer', label: 'Spacer', Icon: ArrowUpDown },
   { type: 'table', label: 'Table', Icon: Table2 },
   { type: 'text', label: 'Text', Icon: AlignLeft },
+  { type: 'timeline', label: 'Timeline', Icon: CalendarClock },
 ];
 
 const WEIGHT_OPTIONS = [0.25, 0.5, 1, 1.5, 2, 3, 4, 5];
@@ -184,6 +197,33 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
           { title: 'Execute', description: 'Deliver & measure' },
         ],
       };
+    case 'spacer':
+      return {
+        id,
+        type: 'spacer',
+        size: 'md',
+      };
+    case 'timeline':
+      return {
+        id,
+        type: 'timeline',
+        direction: 'horizontal',
+        items: [
+          { date: 'Q1', title: 'Kickoff', description: 'Scope & plan', status: 'done' },
+          { date: 'Q2', title: 'Build', description: 'Core delivery', status: 'in-progress' },
+          { date: 'Q3', title: 'Launch', description: 'Rollout & KPIs', status: 'upcoming' },
+        ],
+      };
+    case 'key-value':
+      return {
+        id,
+        type: 'key-value',
+        items: [
+          { key: 'Owner', values: ['Strategy Team'] },
+          { key: 'Budget', values: ['$240K'] },
+          { key: 'Timeline', values: ['Q1–Q3 2027'] },
+        ],
+      };
   }
 }
 
@@ -197,6 +237,8 @@ interface InspectorPanelProps {
   onSwitchLayout: (targetLayoutId: LayoutId) => void;
   onUpdateModule: (moduleId: string, patch: Partial<Module>) => void;
   onError: (msg: string) => void;
+  /** Incremented when user clicks a cell or component on the canvas */
+  focusTarget?: { kind: 'cell' | 'component'; id: string; seq: number } | null;
 }
 
 export function InspectorPanel({
@@ -209,7 +251,35 @@ export function InspectorPanel({
   onSwitchLayout,
   onUpdateModule,
   onError,
+  focusTarget = null,
 }: InspectorPanelProps) {
+  const cellEditorRef = useRef<HTMLElement>(null);
+  const [highlightedCmpId, setHighlightedCmpId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    if (focusTarget.kind === 'component') {
+      setHighlightedCmpId(focusTarget.id);
+      const timer = window.setTimeout(() => {
+        const el = cellEditorRef.current?.querySelector(
+          `[data-component-id="${focusTarget.id}"]`
+        );
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          cellEditorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 30);
+      const clearTimer = window.setTimeout(() => {
+        setHighlightedCmpId((prev) => (prev === focusTarget.id ? null : prev));
+      }, 1500);
+      return () => {
+        window.clearTimeout(timer);
+        window.clearTimeout(clearTimer);
+      };
+    }
+    cellEditorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [focusTarget]);
   const [pendingLayout, setPendingLayout] = useState<{
     layoutId: LayoutId;
     fromCount: number;
@@ -252,6 +322,9 @@ export function InspectorPanel({
       components: nextRoot.components,
       subModules: nextRoot.subModules,
       subDirection: nextRoot.subDirection,
+      contentAlign: nextRoot.contentAlign,
+      contentVAlign: nextRoot.contentVAlign,
+      hideBorder: nextRoot.hideBorder,
     });
   }
 
@@ -350,6 +423,9 @@ export function InspectorPanel({
       components: nextRoot.components,
       subModules: nextRoot.subModules,
       subDirection: nextRoot.subDirection,
+      contentAlign: nextRoot.contentAlign,
+      contentVAlign: nextRoot.contentVAlign,
+      hideBorder: nextRoot.hideBorder,
     });
     onSelectModule(root.id);
     if (nextRoot.subModules && nextRoot.subModules.length > 0) {
@@ -400,6 +476,47 @@ export function InspectorPanel({
     } else {
       onSelectSubModule(childId);
     }
+  }
+
+  function setSubtreeBorders(subs: SubModule[], hide: boolean): SubModule[] {
+    return subs.map((sm) => ({
+      ...sm,
+      hideBorder: hide,
+      ...(sm.subModules ? { subModules: setSubtreeBorders(sm.subModules, hide) } : {}),
+    }));
+  }
+
+  function hasAnySubModules(): boolean {
+    return slide.modules.some((m) => (m.subModules?.length ?? 0) > 0);
+  }
+
+  function areAllRootBordersHidden(): boolean {
+    return slide.modules.length > 0 && slide.modules.every((m) => m.hideBorder === true);
+  }
+
+  function areAllCellBordersHidden(): boolean {
+    const check = (subs: SubModule[]): boolean =>
+      subs.every(
+        (sm) => sm.hideBorder === true && (!sm.subModules || check(sm.subModules))
+      );
+    const rootsWithSubs = slide.modules.filter((m) => (m.subModules?.length ?? 0) > 0);
+    return rootsWithSubs.length > 0 && rootsWithSubs.every((m) => check(m.subModules!));
+  }
+
+  function handleToggleLayoutBorders() {
+    const nextHide = !areAllRootBordersHidden();
+    onUpdateSlide({
+      modules: slide.modules.map((m) => ({ ...m, hideBorder: nextHide })),
+    });
+  }
+
+  function handleToggleAllCellBorders() {
+    const nextHide = !areAllCellBordersHidden();
+    onUpdateSlide({
+      modules: slide.modules.map((m) =>
+        m.subModules ? { ...m, subModules: setSubtreeBorders(m.subModules, nextHide) } : m
+      ),
+    });
   }
 
   const siblingIndex =
@@ -501,6 +618,49 @@ export function InspectorPanel({
                     : `${subs.length} horizontal`;
                 })()}
               </span>
+            )}
+          </div>
+
+          <div className={`grid gap-1.5 ${hasAnySubModules() ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            <button
+              type="button"
+              onClick={handleToggleLayoutBorders}
+              className={`inline-flex items-center justify-center gap-1 rounded border px-2 py-1 text-[10px] font-medium transition-colors ${
+                areAllRootBordersHidden()
+                  ? 'border-slate-300 bg-slate-200 text-slate-700 hover:bg-slate-300'
+                  : 'border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100'
+              }`}
+            >
+              {areAllRootBordersHidden() ? (
+                <>
+                  <EyeOff className="h-3 w-3" /> Layout border: Off
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3 w-3" /> Layout border: On
+                </>
+              )}
+            </button>
+            {hasAnySubModules() && (
+              <button
+                type="button"
+                onClick={handleToggleAllCellBorders}
+                className={`inline-flex items-center justify-center gap-1 rounded border px-2 py-1 text-[10px] font-medium transition-colors ${
+                  areAllCellBordersHidden()
+                    ? 'border-slate-300 bg-slate-200 text-slate-700 hover:bg-slate-300'
+                    : 'border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100'
+                }`}
+              >
+                {areAllCellBordersHidden() ? (
+                  <>
+                    <EyeOff className="h-3 w-3" /> Cell borders: Off
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3 w-3" /> Cell borders: On
+                  </>
+                )}
+              </button>
             )}
           </div>
 
@@ -744,7 +904,7 @@ export function InspectorPanel({
         </section>
 
         {/* Active Cell Editor (redundant "Selected Module" header & tabs removed) */}
-        <section className="space-y-2.5 border-t border-slate-100 pt-4">
+        <section ref={cellEditorRef} className="scroll-mt-3 space-y-2.5 border-t border-slate-100 pt-4">
           {/* Recursive breadcrumb trail */}
           {breadcrumb.length > 1 && (
             <div className="flex flex-wrap items-center gap-0.5 rounded-md border border-teal-200/80 bg-teal-50/60 px-2 py-1 text-[10px]">
@@ -864,9 +1024,35 @@ export function InspectorPanel({
               </div>
 
               <div>
-                <label className="mb-0.5 block text-[10px] font-medium text-slate-500">
-                  Style
-                </label>
+                <div className="mb-0.5 flex items-center justify-between gap-2">
+                  <label className="text-[10px] font-medium text-slate-500">
+                    Style
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      mutateActiveNode((n) => ({
+                        ...n,
+                        hideBorder: !n.hideBorder,
+                      }))
+                    }
+                    className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                      activeNode.hideBorder
+                        ? 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                        : 'bg-teal-50 text-teal-800 hover:bg-teal-100'
+                    }`}
+                  >
+                    {activeNode.hideBorder ? (
+                      <>
+                        <EyeOff className="h-3 w-3" /> Border off
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-3 w-3" /> Border on
+                      </>
+                    )}
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 gap-1">
                   {(
                     [
@@ -1023,6 +1209,67 @@ export function InspectorPanel({
               {/* Leaf component editor (only shown when this node is not split into children) */}
               {!hasChildren && (
                 <>
+                  {/* Content position / alignment inside cell */}
+                  <div className="space-y-1">
+                    <label className="block text-[10px] font-medium text-slate-500">
+                      Content Position
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div className="grid grid-cols-3 rounded border border-slate-200 bg-white p-0.5">
+                        {(
+                          [
+                            { id: 'left', label: 'Left', Icon: AlignLeft },
+                            { id: 'center', label: 'Center', Icon: AlignCenter },
+                            { id: 'right', label: 'Right', Icon: AlignRight },
+                          ] as { id: TextAlign; label: string; Icon: typeof AlignLeft }[]
+                        ).map(({ id, label, Icon }) => {
+                          const active = (activeNode.contentAlign ?? 'left') === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              title={`Align ${label}`}
+                              onClick={() => mutateActiveNode((n) => ({ ...n, contentAlign: id }))}
+                              className={`flex items-center justify-center rounded py-1 text-[9.5px] font-medium transition-colors ${
+                                active
+                                  ? 'bg-teal-600 text-white'
+                                  : 'text-slate-600 hover:bg-slate-100'
+                              }`}
+                            >
+                              <Icon className="h-3 w-3" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="grid grid-cols-3 rounded border border-slate-200 bg-white p-0.5">
+                        {(
+                          [
+                            { id: 'top', label: 'Top', Icon: ArrowUpToLine },
+                            { id: 'middle', label: 'Middle', Icon: FoldVertical },
+                            { id: 'bottom', label: 'Bottom', Icon: ArrowDownToLine },
+                          ] as { id: VerticalAlign; label: string; Icon: typeof ArrowUpToLine }[]
+                        ).map(({ id, label, Icon }) => {
+                          const active = (activeNode.contentVAlign ?? 'top') === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              title={`Align ${label}`}
+                              onClick={() => mutateActiveNode((n) => ({ ...n, contentVAlign: id }))}
+                              className={`flex items-center justify-center rounded py-1 text-[9.5px] font-medium transition-colors ${
+                                active
+                                  ? 'bg-slate-800 text-white'
+                                  : 'text-slate-600 hover:bg-slate-100'
+                              }`}
+                            >
+                              <Icon className="h-3 w-3" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
                   <div>
                     <label className="mb-1 block text-[10px] font-medium text-slate-500">
                       Add Component (A–Z)
@@ -1051,8 +1298,17 @@ export function InspectorPanel({
                       activeNode.components.map((cmp, ci) => {
                         const label =
                           COMPONENT_CATALOG.find((c) => c.type === cmp.type)?.label ?? cmp.type;
+                        const isHighlighted = highlightedCmpId === cmp.id;
                         return (
-                          <div key={cmp.id} className="rounded-md border border-slate-200 bg-white p-2 shadow-2xs">
+                          <div
+                            key={cmp.id}
+                            data-component-id={cmp.id}
+                            className={`scroll-mt-4 rounded-md border bg-white p-2 shadow-2xs transition-shadow ${
+                              isHighlighted
+                                ? 'border-teal-500 ring-2 ring-teal-500/40'
+                                : 'border-slate-200'
+                            }`}
+                          >
                             <div className="mb-1.5 flex items-center justify-between border-b border-slate-100 pb-1">
                               <span className="text-[10.5px] font-bold text-slate-700">{label}</span>
                               <div className="flex items-center gap-0.5">

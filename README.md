@@ -1,116 +1,116 @@
 # Modular Deck Studio
 
-A client-side web app for building executive **16:9 corporate presentations** with a recursive modular layout engine and exporting **100% native, editable PowerPoint (`.pptx`)** files.
+Ứng dụng web chạy hoàn toàn phía trình duyệt (client-side) hỗ trợ thiết kế **slide báo cáo doanh nghiệp tỷ lệ 16:9** theo tư duy mô-đun đệ quy và xuất tệp **PowerPoint (`.pptx`) native 100%** có thể chỉnh sửa trực tiếp.
 
-Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **`pptxgenjs`**, **`@dnd-kit`**, and **`lucide-react`**.
-
----
-
-## Key Features
-
-- **Single-Cell Dynamic Layout Engine**
-  - New slides start from a **single cell** (`single`) spanning the full 16:9 content area (`12.333 × 5.15 in`).
-  - Actively split any cell **Vertical** (teal) or **Horizontal** (dark), up to **6 nested levels** deep (`MAX_SPLIT_DEPTH = 6`).
-  - Adjust relative cell sizes with **`0.25×`, `0.5×`, `1×`, `1.5×`, `2×`, `3×`, `4×`, `5×`** weights, add up to 4 sibling cells per container, or merge cells back without losing content.
-  - Legacy multi-module layouts (`2 Columns`, `3 Columns`, `4 Columns`, `2×2 Grid`, `Hero Left/Right/Top/Bottom`) remain supported for backward compatibility and can be converted to a single cell anytime.
-
-- **12 Modular Components (A–Z)**
-  1. **Badges** — status tags with color tones
-  2. **Big Icon** — oversized vector icon with optional caption (`md`, `lg`, `xl`)
-  3. **Callout** — highlighted takeaway box (`info`, `success`, `warning`, `danger`)
-  4. **Chart** — native PPTX `bar`, `hbar`, `line`, `pie`, and `donut` charts (editable data in PowerPoint)
-  5. **Divider** — section divider with optional label (`left` / `center`)
-  6. **Icon + Label** — icon badge + heading/description with **`Show icon`** toggle and **`Left / Center / Right`** alignment
-  7. **Image** — PNG/JPG/WebP/SVG upload with `contain` / `cover` fit and caption
-  8. **KPI Card** — metric, unit, label, alignment (`Left / Center / Right`), and optional trend indicator (`Up / Down / Flat / Hidden`)
-  9. **Mini Steps** — horizontal or vertical process flow (2–5 steps)
-  10. **Progress Bar** — horizontal progress meters with color tones
-  11. **Table** — editable rows and columns
-  12. **Text** — bullet list or short paragraph (`sm`, `md`, `lg`)
-
-- **Frame Styles & Live Preview**
-  - Each cell supports **`Card`** and **`Tinted`** styles, show/hide title, drag-and-drop reordering, and content density warnings (`Overflow` / `Nearly full`).
-  - Uses a single 16:9 inch coordinate system (`13.333 × 7.5 in`) shared between the live preview and PowerPoint export.
-
-- **Brand Kits**
-  - Create, duplicate, edit, and switch between multiple Brand Kits (palette, heading/body safe fonts, top-right logo up to 500KB, footer company/confidential label, page numbers).
-
-- **Local Persistence & JSON Backup**
-  - Auto-saves workspace state to browser `localStorage` (`modular_pptx_state_v1`) with quota warnings.
-  - Export/import `.json` backups (supports full workspace, single deck, or single slide payloads).
-
-- **Native PowerPoint Export**
-  - Export the **entire deck** or **current slide** directly in the browser to `.pptx` using `pptxgenjs` (zero backend required).
+Xây dựng bằng **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **`pptxgenjs`**, **`@dnd-kit`** và **`lucide-react`**.
 
 ---
 
-## Tech Stack
+## Tính năng chính
 
-| Layer | Technology |
+- **Bố cục động từ 1 ô duy nhất**
+  - Mỗi slide mới bắt đầu từ **1 ô duy nhất** (`single`) phủ toàn bộ vùng nội dung 16:9 (`12.333 × 5.15 in`).
+  - Chủ động chia bất kỳ ô nào theo hướng **`Vertical` (xanh)** hoặc **`Horizontal` (đen)**, hỗ trợ lồng đệ quy tối đa **6 cấp** (`MAX_SPLIT_DEPTH = 6`).
+  - Điều chỉnh tỷ lệ kích thước linh hoạt theo các mức **`0.25×`, `0.5×`, `1×`, `1.5×`, `2×`, `3×`, `4×`, `5×`**, thêm tối đa 4 ô cùng cấp, hoặc gộp lại về 1 ô mà không làm mất nội dung.
+  - Vẫn giữ tương thích ngược với các bố cục nhiều cấu phần cũ (`2 Columns`, `3 Columns`, `4 Columns`, `2×2 Grid`, `Hero Left/Right/Top/Bottom`) kèm nút chuyển về 1 ô bất cứ lúc nào.
+
+- **12 thành phần mô-đun (xếp theo thứ tự A–Z)**
+  1. **Badges** — nhãn trạng thái theo tông màu
+  2. **Big Icon** — biểu tượng lớn kèm chú thích tùy chọn (`md`, `lg`, `xl`)
+  3. **Callout** — hộp kết luận / khuyến nghị nổi bật (`info`, `success`, `warning`, `danger`)
+  4. **Chart** — biểu đồ PowerPoint native (`bar`, `hbar`, `line`, `pie`, `donut`), chỉnh sửa số liệu trực tiếp trong PowerPoint
+  5. **Divider** — đường phân cách có nhãn tùy chọn (`left` / `center`)
+  6. **Icon + Label** — icon kèm tiêu đề/mô tả, hỗ trợ **ẩn/hiện icon (`Show icon`)** và căn lề **`Left / Center / Right`**
+  7. **Image** — tải ảnh PNG/JPG/WebP/SVG kèm chế độ `contain` / `cover` và chú thích
+  8. **KPI Card** — chỉ số, đơn vị, nhãn, căn lề **`Left / Center / Right`** và tùy chọn **ẩn dòng xu hướng (`Up / Down / Flat / Hidden`)**
+  9. **Mini Steps** — quy trình 2–5 bước chạy ngang hoặc xếp dọc
+  10. **Progress Bar** — thanh tiến độ theo tông màu
+  11. **Table** — bảng dữ liệu chỉnh sửa hàng/cột linh hoạt
+  12. **Text** — danh sách gạch đầu dòng hoặc đoạn văn ngắn (`sm`, `md`, `lg`)
+
+- **Kiểu khung & Xem trước trực quan**
+  - Mỗi ô hỗ trợ 2 kiểu khung: **`Card`** và **`Tinted`**, tùy chọn ẩn/hiện tiêu đề, kéo-thả sắp xếp và cảnh báo mật độ nội dung (`Overflow` / `Nearly full`).
+  - Dùng **một hệ tọa độ inch 16:9 duy nhất** (`13.333 × 7.5 in`) cho cả xem trước trên trình duyệt lẫn xuất `.pptx` để khớp tối đa bố cục.
+
+- **Quản lý đa Brand Kit**
+  - Tạo mới, nhân bản, chỉnh sửa và chuyển đổi nhanh giữa nhiều Brand Kit (bảng màu, font chữ tiêu đề/nội dung an toàn, logo góc trên phải ≤ 500KB, thông tin chân trang và số trang).
+
+- **Lưu trữ cục bộ & Sao lưu JSON**
+  - Tự động lưu trạng thái vào `localStorage` (`modular_pptx_state_v1`) kèm cảnh báo khi sắp đầy bộ nhớ trình duyệt.
+  - Hỗ trợ xuất/nhập tệp `.json` (toàn bộ workspace, 1 deck hoặc 1 slide đơn).
+
+- **Xuất PowerPoint native**
+  - Xuất **toàn bộ bộ báo cáo** hoặc **slide hiện tại** ra tệp `.pptx` trực tiếp trên trình duyệt bằng `pptxgenjs` (không cần backend).
+
+---
+
+## Công nghệ sử dụng
+
+| Tầng | Công nghệ |
 |---|---|
-| UI | React 19, TypeScript 5.8, Tailwind CSS v4, `lucide-react` |
-| Drag & Drop | `@dnd-kit/core`, `@dnd-kit/sortable` |
-| PPTX Export | `pptxgenjs` |
+| Giao diện | React 19, TypeScript 5.8, Tailwind CSS v4, `lucide-react` |
+| Kéo thả | `@dnd-kit/core`, `@dnd-kit/sortable` |
+| Xuất PPTX | `pptxgenjs` |
 | Build & Dev | Vite 6 |
-| Testing | Vitest (`node` environment) |
+| Kiểm thử | Vitest (môi trường `node`) |
 
 ---
 
-## Getting Started
+## Hướng dẫn cài đặt & chạy
 
 ```bash
-# Install dependencies
+# Cài đặt thư viện
 npm install
 
-# Start development server
+# Chạy máy chủ phát triển
 npm run dev
 
-# Run unit tests
+# Chạy unit tests
 npm test
 
-# Watch mode for tests
+# Chạy test ở chế độ theo dõi
 npm run test:watch
 
-# Type-check & build production bundle
+# Kiểm tra kiểu TypeScript & build production
 npm run build
 
-# Preview production build
+# Xem trước bản build production
 npm run preview
 ```
 
 ---
 
-## Project Structure
+## Cấu trúc thư mục
 
 ```text
 modular-ppt/
-├── index.html                  # App entry HTML
-├── package.json                # Dependencies and npm scripts
-├── tsconfig.json               # TypeScript configuration
-├── vite.config.ts              # Vite + Vitest configuration
+├── index.html                  # Điểm vào HTML của ứng dụng
+├── package.json                # Dependencies và npm scripts
+├── tsconfig.json               # Cấu hình TypeScript
+├── vite.config.ts              # Cấu hình Vite + Vitest
 ├── src/
-│   ├── main.tsx                # React root bootstrap
-│   ├── index.css               # Global & Tailwind styles
-│   ├── App.tsx                 # Workspace state, deck/slide actions, JSON & PPTX orchestration
+│   ├── main.tsx                # Khởi tạo React root
+│   ├── index.css               # Global styles & Tailwind CSS
+│   ├── App.tsx                 # Trạng thái workspace, thao tác slide/deck, JSON & PPTX
 │   ├── types/
-│   │   └── deck.ts             # Data schema (Workspace, Deck, BrandKit, Slide, Module, Components)
-│   ├── core/                   # Pure business logic (DOM-independent, unit-tested)
-│   │   ├── defaults.ts         # Default Brand Kits, safe fonts, sample deck
-│   │   ├── layouts.ts          # 16:9 layout geometry & weight-based rect splitting
-│   │   ├── layoutSwitch.ts     # Recursive split/merge tree utilities & safe layout switching
-│   │   ├── densityCheck.ts     # Cell overflow / density warnings
-│   │   ├── icons.ts            # Business icon registry & SVG-to-PNG rasterizer for PPTX
-│   │   ├── pptxExporter.ts     # Native 16:9 .pptx generator
-│   │   └── storage.ts          # localStorage persistence & JSON schema validation/import
-│   └── components/             # Studio UI components
-│       ├── TopBar.tsx          # Header toolbar (Brand Kit, Import/Save JSON, Export PPTX)
-│       ├── SlideSidebar.tsx    # Reorderable slide list & live layout thumbnails
-│       ├── SlideCanvas.tsx     # 16:9 interactive slide canvas
-│       ├── ModuleBlockView.tsx # Recursive cell & component preview renderer
-│       ├── InspectorPanel.tsx  # Slide Header, Layout (Vertical/Horizontal), Cell & A–Z Components
-│       ├── ComponentEditors.tsx# Editors for all 12 component types
-│       └── BrandKitModal.tsx   # Brand Kit manager modal
-└── tests/                      # Vitest unit tests
+│   │   └── deck.ts             # Định nghĩa schema dữ liệu (Workspace, Deck, BrandKit, Slide, Module, Components)
+│   ├── core/                   # Logic nghiệp vụ thuần (không phụ thuộc DOM, có unit test)
+│   │   ├── defaults.ts         # Brand Kit mặc định, font an toàn và deck mẫu
+│   │   ├── layouts.ts          # Hệ tọa độ 16:9 & hàm chia tỷ lệ hình chữ nhật
+│   │   ├── layoutSwitch.ts     # Chia/gộp cây ô đệ quy & chuyển layout an toàn
+│   │   ├── densityCheck.ts     # Cảnh báo mật độ / tràn khung trên từng ô
+│   │   ├── icons.ts            # Danh sách icon & chuyển SVG sang PNG cho PPTX
+│   │   ├── pptxExporter.ts     # Bộ xuất tệp .pptx native tỷ lệ 16:9
+│   │   └── storage.ts          # Lưu localStorage & validate/import/export JSON
+│   └── components/             # Các thành phần giao diện Studio
+│       ├── TopBar.tsx          # Thanh công cụ trên cùng (Brand Kit, Import/Save JSON, Export PPTX)
+│       ├── SlideSidebar.tsx    # Danh sách slide kéo-thả & thumbnail động
+│       ├── SlideCanvas.tsx     # Vùng vẽ/tương tác slide tỷ lệ 16:9
+│       ├── ModuleBlockView.tsx # Render đệ quy ô/ô con và 12 loại thành phần
+│       ├── InspectorPanel.tsx  # Slide Header, Layout (Vertical/Horizontal), chỉnh ô & thành phần (A–Z)
+│       ├── ComponentEditors.tsx# Form chỉnh sửa cho 12 loại thành phần
+│       └── BrandKitModal.tsx   # Modal quản lý Brand Kit
+└── tests/                      # Unit tests (Vitest)
     ├── layouts.test.ts
     ├── layoutSwitch.test.ts
     ├── pptxExporter.test.ts

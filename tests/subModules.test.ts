@@ -122,7 +122,7 @@ describe('sub-modules & asymmetric ratios', () => {
 
     // Breadcrumb reflects full path
     const crumb = getNodeBreadcrumb(root, 0, level2ChildId);
-    expect(crumb.map((c) => c.label)).toEqual(['#1', 'Ô #1', 'Ô #1']);
+    expect(crumb.map((c) => c.label)).toEqual(['#1', 'Cell #1', 'Cell #1']);
 
     // Component count preserved through all nested splits
     expect(countModuleComponents(root)).toBe(originalCount);

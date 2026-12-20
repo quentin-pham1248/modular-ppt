@@ -59,7 +59,7 @@ function SortableSlideItem({
             type="button"
             {...attributes}
             {...listeners}
-            title="Kéo để đổi thứ tự slide"
+            title="Drag to reorder"
             className="cursor-grab text-slate-400 hover:text-slate-700 active:cursor-grabbing"
           >
             <GripVertical className="h-3.5 w-3.5" />
@@ -71,7 +71,7 @@ function SortableSlideItem({
           <button
             type="button"
             onClick={onDuplicate}
-            title="Nhân bản slide"
+            title="Duplicate"
             className="rounded p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-800"
           >
             <Copy className="h-3 w-3" />
@@ -80,7 +80,7 @@ function SortableSlideItem({
             type="button"
             disabled={!canDelete}
             onClick={onDelete}
-            title={canDelete ? 'Xóa slide' : 'Cần ít nhất 1 slide'}
+            title={canDelete ? 'Delete' : 'At least 1 slide required'}
             className="rounded p-1 text-slate-500 hover:bg-red-100 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-30"
           >
             <Trash2 className="h-3 w-3" />
@@ -99,65 +99,115 @@ function SortableSlideItem({
               className="line-clamp-1 text-[8px] font-bold"
               style={{ color: brandKit.colors.primary }}
             >
-              {slide.actionTitle || 'Tiêu đề slide'}
+              {slide.actionTitle || 'Slide title'}
             </div>
-            <div className="mt-1 grid h-8 grid-cols-12 gap-1">
-              {layoutDef.slots.map((_, i) => {
-                const colSpan =
-                  slide.layoutId === 'two-columns'
-                    ? 'col-span-6'
-                    : slide.layoutId === 'three-columns'
-                      ? 'col-span-4'
-                      : slide.layoutId === 'grid-2x2'
-                        ? 'col-span-6'
-                        : slide.layoutId === 'hero-left-3'
-                          ? i === 0
-                            ? 'col-span-6 row-span-3'
-                            : 'col-span-6'
-                          : slide.layoutId === 'hero-left-2'
-                            ? i === 0
-                              ? 'col-span-6 row-span-2'
-                              : 'col-span-6'
-                            : slide.layoutId === 'hero-right-3'
-                              ? i === 3
-                                ? 'col-span-6 row-span-3'
-                                : 'col-span-6'
-                              : slide.layoutId === 'hero-right-2'
-                                ? i === 2
-                                  ? 'col-span-6 row-span-2'
-                                  : 'col-span-6'
-                                : slide.layoutId === 'hero-top-3'
-                                  ? i === 0
-                                    ? 'col-span-12'
-                                    : 'col-span-4'
-                                  : slide.layoutId === 'hero-top-2'
-                                    ? i === 0
-                                      ? 'col-span-12'
-                                      : 'col-span-6'
-                                    : slide.layoutId === 'hero-bottom-3'
-                                      ? i === 3
-                                        ? 'col-span-12'
-                                        : 'col-span-4'
-                                      : slide.layoutId === 'hero-bottom-2'
-                                        ? i === 2
-                                          ? 'col-span-12'
-                                          : 'col-span-6'
-                                        : 'col-span-3';
+            {slide.layoutId === 'single' ? (
+              (() => {
+                const root = slide.modules[0];
+                const subs = root?.subModules ?? [];
+                const dir = root?.subDirection ?? 'horizontal';
+                if (subs.length === 0) {
+                  return (
+                    <div
+                      className="mt-1 h-8 rounded-[2px] border"
+                      style={{
+                        backgroundColor: brandKit.colors.surface,
+                        borderColor: brandKit.colors.border,
+                      }}
+                    />
+                  );
+                }
                 return (
                   <div
-                    key={i}
-                    className={`rounded-[2px] border ${colSpan}`}
-                    style={{
-                      backgroundColor: brandKit.colors.surface,
-                      borderColor: brandKit.colors.border,
-                    }}
-                  />
+                    className={`mt-1 flex h-8 gap-0.5 ${
+                      dir === 'horizontal' ? 'flex-row' : 'flex-col'
+                    }`}
+                  >
+                    {subs.map((sm) => (
+                      <div
+                        key={sm.id}
+                        className="min-h-0 min-w-0 rounded-[2px] border"
+                        style={{
+                          flexGrow: sm.weight && sm.weight > 0 ? sm.weight : 1,
+                          flexBasis: 0,
+                          backgroundColor: brandKit.colors.surface,
+                          borderColor: brandKit.colors.border,
+                        }}
+                      />
+                    ))}
+                  </div>
                 );
-              })}
-            </div>
+              })()
+            ) : (
+              <div className="mt-1 grid h-8 grid-cols-12 gap-1">
+                {layoutDef.slots.map((_, i) => {
+                  const colSpan =
+                    slide.layoutId === 'two-columns'
+                      ? 'col-span-6'
+                      : slide.layoutId === 'three-columns'
+                        ? 'col-span-4'
+                        : slide.layoutId === 'grid-2x2'
+                          ? 'col-span-6'
+                          : slide.layoutId === 'hero-left-3'
+                            ? i === 0
+                              ? 'col-span-6 row-span-3'
+                              : 'col-span-6'
+                            : slide.layoutId === 'hero-left-2'
+                              ? i === 0
+                                ? 'col-span-6 row-span-2'
+                                : 'col-span-6'
+                              : slide.layoutId === 'hero-right-3'
+                                ? i === 3
+                                  ? 'col-span-6 row-span-3'
+                                  : 'col-span-6'
+                                : slide.layoutId === 'hero-right-2'
+                                  ? i === 2
+                                    ? 'col-span-6 row-span-2'
+                                    : 'col-span-6'
+                                  : slide.layoutId === 'hero-top-3'
+                                    ? i === 0
+                                      ? 'col-span-12'
+                                      : 'col-span-4'
+                                    : slide.layoutId === 'hero-top-2'
+                                      ? i === 0
+                                        ? 'col-span-12'
+                                        : 'col-span-6'
+                                      : slide.layoutId === 'hero-bottom-3'
+                                        ? i === 3
+                                          ? 'col-span-12'
+                                          : 'col-span-4'
+                                        : slide.layoutId === 'hero-bottom-2'
+                                          ? i === 2
+                                            ? 'col-span-12'
+                                            : 'col-span-6'
+                                          : 'col-span-3';
+                  return (
+                    <div
+                      key={i}
+                      className={`rounded-[2px] border ${colSpan}`}
+                      style={{
+                        backgroundColor: brandKit.colors.surface,
+                        borderColor: brandKit.colors.border,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
-        <div className="mt-1 truncate text-[10px] text-slate-500">{layoutDef.name}</div>
+        <div className="mt-1 truncate text-[10px] text-slate-500">
+          {slide.layoutId === 'single'
+            ? (() => {
+                const root = slide.modules[0];
+                const subs = root?.subModules ?? [];
+                if (subs.length === 0) return 'Single cell';
+                return (root?.subDirection ?? 'vertical') === 'vertical'
+                  ? `${subs.length} vertical`
+                  : `${subs.length} horizontal`;
+              })()
+            : layoutDef.name}
+        </div>
       </button>
     </div>
   );
@@ -201,7 +251,7 @@ export function SlideSidebar({
     <aside className="flex h-full w-60 shrink-0 flex-col border-r border-slate-200 bg-slate-50/90">
       <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-          Danh sách slide ({slides.length})
+          Slides ({slides.length})
         </span>
         <button
           type="button"
@@ -209,7 +259,7 @@ export function SlideSidebar({
           className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white hover:bg-slate-800"
         >
           <Plus className="h-3 w-3" />
-          Thêm
+          Add
         </button>
       </div>
 

@@ -80,11 +80,11 @@ function SortableModuleSlot({
         type="button"
         {...attributes}
         {...listeners}
-        title="Kéo để hoán đổi vị trí cấu phần"
+        title="Drag to swap modules"
         className="absolute -top-2.5 left-2 z-20 flex h-5 items-center gap-0.5 rounded border border-slate-300 bg-white px-1 text-[9px] text-slate-500 opacity-0 shadow-sm transition-opacity hover:text-slate-900 group-hover:opacity-100"
       >
         <GripVertical className="h-3 w-3" />
-        <span>Kéo</span>
+        <span>Drag</span>
       </button>
 
       <ModuleBlockView
@@ -208,7 +208,7 @@ export function SlideCanvas({
           {brandKit.logoDataUrl && (
             <img
               src={brandKit.logoDataUrl}
-              alt="Logo doanh nghiệp"
+              alt="Company logo"
               className="absolute object-contain"
               style={{
                 left: `${((SLIDE_WIDTH_IN - 1.55) / SLIDE_WIDTH_IN) * 100}%`,
@@ -241,7 +241,7 @@ export function SlideCanvas({
               className="mt-0.5 line-clamp-2 text-[20px] font-bold leading-[1.18]"
               style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
             >
-              {slide.actionTitle || 'Nhập tiêu đề hành động (Action Title) của slide'}
+              {slide.actionTitle || 'Enter slide action title'}
             </h2>
             {slide.subtitle.trim() && (
               <p className="mt-0.5 truncate text-[11px]" style={{ color: brandKit.colors.mutedText }}>
@@ -351,7 +351,7 @@ export function SlideCanvas({
             }}
           >
             <span className="truncate pr-4">
-              {slide.source.trim() ? `Nguồn: ${slide.source.trim()}` : brandKit.footer.companyName}
+              {slide.source.trim() ? `Source: ${slide.source.trim()}` : brandKit.footer.companyName}
             </span>
             <span className="shrink-0">{footerRightParts.join('  |  ')}</span>
           </div>

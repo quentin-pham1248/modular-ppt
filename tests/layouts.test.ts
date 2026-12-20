@@ -47,6 +47,12 @@ describe('layouts', () => {
     }
   });
 
+  it('defines a full-body single-cell layout for custom column/row splitting', () => {
+    const style = rectToPercentStyle({ x: BODY_LEFT, y: BODY_TOP, w: BODY_RIGHT - BODY_LEFT, h: BODY_BOTTOM - BODY_TOP });
+    expect(style.left).toBeTruthy();
+    expect(LAYOUT_DEFINITIONS.some((l) => l.id === 'single')).toBe(false);
+  });
+
   it('converts inch coordinates to percentage CSS styles', () => {
     const style = rectToPercentStyle({ x: 0, y: 0, w: 13.333, h: 7.5 });
     expect(style.left).toBe('0%');

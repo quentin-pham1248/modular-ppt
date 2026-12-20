@@ -1,11 +1,11 @@
 import type { BrandKit, SafeFontFamily, WorkspaceState } from '../types/deck';
 
 export const SAFE_FONTS: { value: SafeFontFamily; label: string; note: string }[] = [
-  { value: 'Calibri', label: 'Calibri', note: 'Mặc định Office, hỗ trợ tiếng Việt rất tốt' },
-  { value: 'Arial', label: 'Arial', note: 'An toàn tối đa trên Windows & macOS' },
-  { value: 'Segoe UI', label: 'Segoe UI', note: 'Hiện đại, rõ nét trên Windows' },
-  { value: 'Roboto', label: 'Roboto', note: 'Hiện đại (cần cài font nếu mở offline)' },
-  { value: 'Be Vietnam Pro', label: 'Be Vietnam Pro', note: 'Tối ưu tiếng Việt (cần cài font trên máy)' },
+  { value: 'Calibri', label: 'Calibri', note: 'Office default, great readability' },
+  { value: 'Arial', label: 'Arial', note: 'Safe on Windows & macOS' },
+  { value: 'Segoe UI', label: 'Segoe UI', note: 'Crisp modern look on Windows' },
+  { value: 'Roboto', label: 'Roboto', note: 'Modern (requires local font offline)' },
+  { value: 'Be Vietnam Pro', label: 'Be Vietnam Pro', note: 'Vietnamese-optimized (requires local font)' },
 ];
 
 export const DEFAULT_BRAND_KITS: BrandKit[] = [

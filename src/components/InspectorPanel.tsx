@@ -37,7 +37,6 @@ import type {
 } from '../types/deck';
 import {
   getLayoutDefinition,
-  LAYOUT_DEFINITIONS,
   LAYOUT_RATIO_PRESETS,
   normalizeModuleWeights,
 } from '../core/layouts';
@@ -55,21 +54,21 @@ import {
 import { ComponentEditor } from './ComponentEditors';
 
 const COMPONENT_CATALOG: { type: ComponentType; label: string; Icon: typeof AlignLeft }[] = [
-  { type: 'text', label: 'Văn bản', Icon: AlignLeft },
-  { type: 'kpi', label: 'Thẻ KPI', Icon: Hash },
-  { type: 'chart', label: 'Biểu đồ', Icon: BarChart3 },
-  { type: 'table', label: 'Bảng gọn', Icon: Table2 },
-  { type: 'image', label: 'Hình ảnh', Icon: ImageIcon },
-  { type: 'icon-label', label: 'Icon + nhãn', Icon: Sparkles },
-  { type: 'big-icon', label: 'Icon lớn', Icon: Star },
-  { type: 'callout', label: 'Kết luận', Icon: MessageSquareQuote },
-  { type: 'progress-bar', label: 'Tiến độ', Icon: SlidersHorizontal },
-  { type: 'badges', label: 'Nhãn TT', Icon: Tag },
-  { type: 'divider', label: 'Phân cách', Icon: Minus },
-  { type: 'mini-steps', label: 'Quy trình', Icon: ListOrdered },
+  { type: 'badges', label: 'Badges', Icon: Tag },
+  { type: 'big-icon', label: 'Big Icon', Icon: Star },
+  { type: 'callout', label: 'Callout', Icon: MessageSquareQuote },
+  { type: 'chart', label: 'Chart', Icon: BarChart3 },
+  { type: 'divider', label: 'Divider', Icon: Minus },
+  { type: 'icon-label', label: 'Icon + Label', Icon: Sparkles },
+  { type: 'image', label: 'Image', Icon: ImageIcon },
+  { type: 'kpi', label: 'KPI Card', Icon: Hash },
+  { type: 'mini-steps', label: 'Mini Steps', Icon: ListOrdered },
+  { type: 'progress-bar', label: 'Progress Bar', Icon: SlidersHorizontal },
+  { type: 'table', label: 'Table', Icon: Table2 },
+  { type: 'text', label: 'Text', Icon: AlignLeft },
 ];
 
-const WEIGHT_OPTIONS = [0.5, 1, 1.5, 2, 3, 4];
+const WEIGHT_OPTIONS = [0.25, 0.5, 1, 1.5, 2, 3, 4, 5];
 
 function createDefaultComponent(type: ComponentType): SlideComponent {
   const id = createId('cmp');
@@ -80,27 +79,27 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         type: 'text',
         mode: 'bullets',
         content: '',
-        bullets: ['Ý chính ngắn gọn thứ nhất', 'Ý chính hỗ trợ thứ hai'],
+        bullets: ['First concise key point', 'Second supporting point'],
         fontSize: 'md',
       };
     case 'kpi':
       return {
         id,
         type: 'kpi',
-        value: '25,4',
+        value: '25.4',
         unit: '%',
-        label: 'Chỉ số hiệu suất chính',
+        label: 'Key performance metric',
         trend: 'up',
-        trendText: '+4,2% so với quý trước',
+        trendText: '+4.2% QoQ',
       };
     case 'chart':
       return {
         id,
         type: 'chart',
         chartType: 'bar',
-        title: 'So sánh theo quý',
+        title: 'Quarterly Comparison',
         labels: ['Q1', 'Q2', 'Q3', 'Q4'],
-        series: [{ name: 'Thực tế', values: [24, 32, 38, 45] }],
+        series: [{ name: 'Actual', values: [24, 32, 38, 45] }],
         showLegend: true,
         showValues: true,
       };
@@ -108,10 +107,10 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
       return {
         id,
         type: 'table',
-        headers: ['Hạng mục', 'Kế hoạch', 'Thực tế'],
+        headers: ['Item', 'Plan', 'Actual'],
         rows: [
-          ['Doanh thu', '120 tỷ', '132 tỷ'],
-          ['Chi phí', '85 tỷ', '81 tỷ'],
+          ['Revenue', '$120M', '$132M'],
+          ['Cost', '$85M', '$81M'],
         ],
       };
     case 'image':
@@ -127,8 +126,8 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         id,
         type: 'icon-label',
         iconName: 'target',
-        title: 'Luận điểm trọng tâm',
-        description: 'Mô tả ngắn gọn giá trị hoặc tác động kinh doanh.',
+        title: 'Key point',
+        description: 'Brief business value or impact description.',
       };
     case 'big-icon':
       return {
@@ -136,7 +135,7 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         type: 'big-icon',
         iconName: 'target',
         showCaption: true,
-        caption: 'Mục tiêu chính',
+        caption: 'Core Goal',
         size: 'lg',
       };
     case 'callout':
@@ -144,8 +143,8 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         id,
         type: 'callout',
         tone: 'info',
-        label: 'KẾT LUẬN CHÍNH',
-        text: 'Tóm tắt hành động hoặc thông điệp quan trọng nhất của khối nội dung này.',
+        label: 'KEY TAKEAWAY',
+        text: 'Summarize the most important action or insight for this block.',
       };
     case 'progress-bar':
       return {
@@ -153,8 +152,8 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         type: 'progress-bar',
         tone: 'accent',
         items: [
-          { label: 'Mục tiêu doanh thu', value: 86, max: 100 },
-          { label: 'Tiến độ chuyển đổi số', value: 64, max: 100 },
+          { label: 'Revenue target', value: 86, max: 100 },
+          { label: 'Digital rollout', value: 64, max: 100 },
         ],
       };
     case 'badges':
@@ -162,16 +161,16 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         id,
         type: 'badges',
         items: [
-          { text: 'Hoàn thành', tone: 'success' },
-          { text: 'Đang triển khai', tone: 'primary' },
-          { text: 'Ưu tiên cao', tone: 'warning' },
+          { text: 'Done', tone: 'success' },
+          { text: 'In progress', tone: 'primary' },
+          { text: 'High priority', tone: 'warning' },
         ],
       };
     case 'divider':
       return {
         id,
         type: 'divider',
-        label: 'HÀNH ĐỘNG ĐỀ XUẤT',
+        label: 'NEXT STEPS',
         align: 'left',
       };
     case 'mini-steps':
@@ -180,9 +179,9 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         type: 'mini-steps',
         direction: 'horizontal',
         items: [
-          { title: 'Khảo sát', description: 'Đánh giá hiện trạng' },
-          { title: 'Thiết kế', description: 'Chốt giải pháp & KPI' },
-          { title: 'Triển khai', description: 'Thực thi & đo lường' },
+          { title: 'Assess', description: 'Review current state' },
+          { title: 'Design', description: 'Align plan & KPIs' },
+          { title: 'Execute', description: 'Deliver & measure' },
         ],
       };
   }
@@ -213,6 +212,8 @@ export function InspectorPanel({
 }: InspectorPanelProps) {
   const [pendingLayout, setPendingLayout] = useState<{
     layoutId: LayoutId;
+    fromCount: number;
+    toCount: number;
     overflowTitle: string;
     overflowCount: number;
   } | null>(null);
@@ -324,12 +325,81 @@ export function InspectorPanel({
     if (analysis.requiresConfirmation) {
       setPendingLayout({
         layoutId: targetId,
-        overflowTitle: analysis.overflowModuleTitle || 'Cấu phần cuối',
+        fromCount: analysis.fromCount,
+        toCount: analysis.toCount,
+        overflowTitle: analysis.overflowModuleTitle || 'Last module',
         overflowCount: analysis.overflowComponentCount,
       });
       return;
     }
     onSwitchLayout(targetId);
+  }
+
+  function handleSlideRootSplit(direction: SplitDirection) {
+    const root = slide.modules[0];
+    if (!root) return;
+    const baseRoot: Module =
+      !root.subModules || root.subModules.length === 0
+        ? { ...root, showTitle: false }
+        : root;
+    const nextRoot = splitModule(baseRoot, direction);
+    onUpdateModule(root.id, {
+      title: nextRoot.title,
+      showTitle: nextRoot.showTitle,
+      style: nextRoot.style,
+      components: nextRoot.components,
+      subModules: nextRoot.subModules,
+      subDirection: nextRoot.subDirection,
+    });
+    onSelectModule(root.id);
+    if (nextRoot.subModules && nextRoot.subModules.length > 0) {
+      onSelectSubModule(nextRoot.subModules[nextRoot.subModules.length - 1].id);
+    }
+  }
+
+  function handleSlideRootMerge() {
+    const root = slide.modules[0];
+    if (!root) return;
+    const merged = mergeSubModulesIntoParent(root);
+    onUpdateModule(root.id, {
+      title: merged.title,
+      showTitle: merged.showTitle,
+      style: merged.style,
+      components: merged.components,
+      subModules: undefined,
+      subDirection: undefined,
+    });
+    onSelectModule(root.id);
+    onSelectSubModule(null);
+  }
+
+  function handleSlideRootDirection(direction: SplitDirection) {
+    const root = slide.modules[0];
+    if (!root) return;
+    onUpdateModule(root.id, { subDirection: direction });
+  }
+
+  function handleUpdateSlideRootChildWeight(childId: string, weight: number) {
+    const root = slide.modules[0];
+    if (!root || !root.subModules) return;
+    const nextSubs = root.subModules.map((sm) => (sm.id === childId ? { ...sm, weight } : sm));
+    onUpdateModule(root.id, { subModules: nextSubs });
+  }
+
+  function handleQuickSplitChild(childId: string, direction: SplitDirection) {
+    const root = slide.modules[0];
+    if (!root) return;
+    const lookupChild = findNodeById(root, childId);
+    if (!lookupChild) return;
+    const nextRoot = updateNodeById(root, childId, (node) => splitModule(node, direction));
+    onUpdateModule(root.id, { subModules: nextRoot.subModules });
+    onSelectModule(root.id);
+    const updatedChild = findNodeById(nextRoot, childId)?.node;
+    if (updatedChild?.subModules && updatedChild.subModules.length > 0) {
+      onSelectSubModule(updatedChild.subModules[updatedChild.subModules.length - 1].id);
+    } else {
+      onSelectSubModule(childId);
+    }
   }
 
   const siblingIndex =
@@ -356,7 +426,7 @@ export function InspectorPanel({
       <div className="flex border-b border-slate-200 text-xs font-semibold">
         <div className="flex items-center gap-1.5 px-3 py-2.5 text-slate-800">
           <Layers className="h-3.5 w-3.5 text-teal-600" />
-          <span>Thiết kế Slide & Cấu phần</span>
+          <span>Slide Inspector</span>
         </div>
       </div>
 
@@ -364,11 +434,11 @@ export function InspectorPanel({
         {/* Slide header metadata */}
         <section className="space-y-2">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Đại ý slide (Chuẩn báo cáo)
+            Slide Header
           </h3>
           <div>
             <label className="mb-0.5 block text-[10px] font-medium text-slate-500">
-              Nhãn chủ đề (Kicker)
+              Kicker
             </label>
             <input
               type="text"
@@ -379,19 +449,19 @@ export function InspectorPanel({
           </div>
           <div>
             <label className="mb-0.5 block text-[10px] font-medium text-slate-500">
-              Tiêu đề hành động (Action Title)
+              Action Title
             </label>
             <textarea
               rows={2}
               value={slide.actionTitle}
-              placeholder="Kết luận chính mà người đọc cần nhớ..."
+              placeholder="Key takeaway for this slide..."
               onChange={(e) => onUpdateSlide({ actionTitle: e.target.value })}
               className="w-full rounded border border-slate-200 px-2 py-1 text-xs outline-none focus:border-teal-500"
             />
           </div>
           <div>
             <label className="mb-0.5 block text-[10px] font-medium text-slate-500">
-              Ngữ cảnh / Tiêu đề phụ
+              Subtitle
             </label>
             <input
               type="text"
@@ -402,137 +472,279 @@ export function InspectorPanel({
           </div>
           <div>
             <label className="mb-0.5 block text-[10px] font-medium text-slate-500">
-              Nguồn dữ liệu (Footer)
+              Source (Footer)
             </label>
             <input
               type="text"
               value={slide.source}
-              placeholder="Ví dụ: Báo cáo tài chính Q4/2026"
+              placeholder="e.g. Q4 Financial Report"
               onChange={(e) => onUpdateSlide({ source: e.target.value })}
               className="w-full rounded border border-slate-200 px-2 py-1 text-xs outline-none focus:border-teal-500"
             />
           </div>
         </section>
 
-        {/* Layout selector */}
-        <section className="space-y-2 border-t border-slate-100 pt-4">
-          <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Bố cục mô-đun (3–4 cấu phần)
-          </h3>
-          <div className="grid grid-cols-2 gap-1.5">
-            {LAYOUT_DEFINITIONS.map((layout) => {
-              const active = slide.layoutId === layout.id;
-              return (
-                <button
-                  key={layout.id}
-                  type="button"
-                  onClick={() => handleLayoutClick(layout.id)}
-                  className={`rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors ${
-                    active
-                      ? 'border-teal-500 bg-teal-50 font-semibold text-teal-900'
-                      : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="truncate">{layout.name}</div>
-                  <div className="text-[9.5px] font-normal text-slate-500">
-                    {layout.slotCount} cấu phần
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Asymmetric module ratio controls */}
-          {(() => {
-            const def = getLayoutDefinition(slide.layoutId);
-            const weights = normalizeModuleWeights(def.slotCount, slide.moduleWeights);
-            const totalW = weights.reduce((s, v) => s + v, 0) || 1;
-            const presets = LAYOUT_RATIO_PRESETS[slide.layoutId] ?? [];
-            return (
-              <div className="space-y-1.5 rounded-md border border-slate-200 bg-slate-50/70 p-2">
-                <span className="text-[10.5px] font-semibold text-slate-700">
-                  Tỷ lệ cấu phần (không đối xứng)
-                </span>
-                <div className="flex flex-wrap gap-1">
-                  {presets.map((preset) => {
-                    const isActive =
-                      preset.weights.length === weights.length &&
-                      preset.weights.every((val, i) => Math.abs(val - weights[i]) < 0.01);
-                    return (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => onUpdateSlide({ moduleWeights: [...preset.weights] })}
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
-                          isActive
-                            ? 'border-teal-500 bg-teal-600 text-white'
-                            : 'border-slate-200 bg-white text-slate-600 hover:border-teal-400 hover:text-teal-800'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="grid grid-cols-4 gap-1 pt-0.5">
-                  {weights.map((wt, idx) => (
-                    <div key={idx} className="space-y-0.5">
-                      <div className="flex items-center justify-between text-[9.5px] text-slate-500">
-                        <span className="font-semibold">#{idx + 1}</span>
-                        <span>{Math.round((wt / totalW) * 100)}%</span>
-                      </div>
-                      <select
-                        value={String(wt)}
-                        onChange={(e) => handleUpdateModuleWeight(idx, Number(e.target.value))}
-                        className="w-full rounded border border-slate-200 bg-white px-1 py-0.5 text-[10px] outline-none focus:border-teal-500"
-                      >
-                        {WEIGHT_OPTIONS.map((opt) => (
-                          <option key={opt} value={String(opt)}>
-                            {opt}×
-                          </option>
-                        ))}
-                        {!WEIGHT_OPTIONS.includes(wt) && <option value={String(wt)}>{wt}×</option>}
-                      </select>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-        </section>
-
-        {/* Active Module / Nested Sub-module Editor */}
+        {/* Modular layout: active vertical & horizontal splitting */}
         <section className="space-y-2.5 border-t border-slate-100 pt-4">
           <div className="flex items-center justify-between">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Cấu phần đang chọn
+              Layout
             </h3>
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-medium text-slate-500">
-              Cấp {activeDepth + 1}/{MAX_SPLIT_DEPTH}
-            </span>
+            {slide.layoutId === 'single' && (
+              <span className="rounded bg-teal-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-teal-700">
+                {(() => {
+                  const root = slide.modules[0];
+                  const subs = root?.subModules ?? [];
+                  if (subs.length === 0) return 'Single cell';
+                  return (root?.subDirection ?? 'vertical') === 'vertical'
+                    ? `${subs.length} vertical`
+                    : `${subs.length} horizontal`;
+                })()}
+              </span>
+            )}
           </div>
 
-          {/* Root module tabs */}
-          <div className="flex flex-wrap gap-1">
-            {slide.modules.map((m, idx) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  onSelectModule(m.id);
-                  onSelectSubModule(null);
-                }}
-                className={`rounded px-2 py-1 text-[11px] font-semibold transition-colors ${
-                  selectedModule?.id === m.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                #{idx + 1}
-              </button>
-            ))}
-          </div>
+          {slide.layoutId === 'single' ? (
+            (() => {
+              const root = slide.modules[0];
+              const subs = root?.subModules ?? [];
+              const dir: SplitDirection = root?.subDirection ?? 'vertical';
+              const totalChildW =
+                subs.reduce((s, sm) => s + (sm.weight && sm.weight > 0 ? sm.weight : 1), 0) || 1;
 
+              return (
+                <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/70 p-2.5">
+                  {subs.length === 0 ? (
+                    <>
+                      <p className="text-[10.5px] leading-snug text-slate-600">
+                        Starts as a <strong>single cell</strong>. Split{' '}
+                        <strong>vertical</strong> or <strong>horizontal</strong> as needed.
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleSlideRootSplit('vertical')}
+                          className="inline-flex items-center justify-center gap-1 rounded-md bg-teal-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-700"
+                        >
+                          <Rows3 className="h-3.5 w-3.5" /> Vertical
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSlideRootSplit('horizontal')}
+                          className="inline-flex items-center justify-center gap-1 rounded-md bg-slate-800 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-900"
+                        >
+                          <Columns3 className="h-3.5 w-3.5" /> Horizontal
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-1 rounded bg-slate-200/70 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => handleSlideRootDirection('vertical')}
+                          className={`inline-flex items-center justify-center gap-1 rounded py-1 text-[10.5px] font-semibold transition-colors ${
+                            dir === 'vertical'
+                              ? 'bg-teal-600 text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <Rows3 className="h-3 w-3" /> Vertical
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSlideRootDirection('horizontal')}
+                          className={`inline-flex items-center justify-center gap-1 rounded py-1 text-[10.5px] font-semibold transition-colors ${
+                            dir === 'horizontal'
+                              ? 'bg-slate-800 text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <Columns3 className="h-3 w-3" /> Horizontal
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={subs.length >= 4}
+                          onClick={() => handleSlideRootSplit(dir)}
+                          className={`inline-flex flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-[10.5px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 ${
+                            dir === 'vertical'
+                              ? 'bg-teal-600 hover:bg-teal-700'
+                              : 'bg-slate-800 hover:bg-slate-900'
+                          }`}
+                        >
+                          <Plus className="h-3 w-3" />
+                          Add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSlideRootMerge}
+                          className="inline-flex items-center justify-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          <Merge className="h-3 w-3" /> Merge
+                        </button>
+                      </div>
+
+                      <div className="space-y-1.5 pt-0.5">
+                        <div className="text-[10px] font-medium text-slate-500">
+                          Ratio & split cells:
+                        </div>
+                        <div className="space-y-1.5">
+                          {subs.map((sm, idx) => {
+                            const wt = sm.weight && sm.weight > 0 ? sm.weight : 1;
+                            const isActiveChild = selectedSubModuleId === sm.id;
+                            const nestedCount = sm.subModules?.length ?? 0;
+                            const nestedDir = sm.subDirection ?? 'vertical';
+                            return (
+                              <div
+                                key={sm.id}
+                                className={`space-y-1 rounded border px-2 py-1.5 ${
+                                  isActiveChild
+                                    ? 'border-teal-500 bg-teal-50/70'
+                                    : 'border-slate-200 bg-white'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      onSelectModule(root.id);
+                                      onSelectSubModule(sm.id);
+                                    }}
+                                    className="min-w-0 truncate text-[10.5px] font-semibold text-slate-700 hover:text-teal-800"
+                                  >
+                                    Cell #{idx + 1} ({Math.round((wt / totalChildW) * 100)}%)
+                                    {nestedCount > 0 && (
+                                      <span className="ml-1 text-[9.5px] font-normal text-slate-500">
+                                        · {nestedCount} {nestedDir === 'vertical' ? 'V' : 'H'}
+                                      </span>
+                                    )}
+                                  </button>
+                                  <select
+                                    value={String(wt)}
+                                    onChange={(e) =>
+                                      handleUpdateSlideRootChildWeight(sm.id, Number(e.target.value))
+                                    }
+                                    className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[9.5px] outline-none focus:border-teal-500"
+                                  >
+                                    {WEIGHT_OPTIONS.map((opt) => (
+                                      <option key={opt} value={String(opt)}>
+                                        {opt}×
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickSplitChild(sm.id, 'vertical')}
+                                    className="inline-flex flex-1 items-center justify-center gap-0.5 rounded bg-teal-600 px-1.5 py-0.5 text-[9.5px] font-semibold text-white hover:bg-teal-700"
+                                  >
+                                    <Rows3 className="h-2.5 w-2.5" /> Vertical
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickSplitChild(sm.id, 'horizontal')}
+                                    className="inline-flex flex-1 items-center justify-center gap-0.5 rounded bg-slate-800 px-1.5 py-0.5 text-[9.5px] font-semibold text-white hover:bg-slate-900"
+                                  >
+                                    <Columns3 className="h-2.5 w-2.5" /> Horizontal
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })()
+          ) : (
+            (() => {
+              const def = getLayoutDefinition(slide.layoutId);
+              const weights = normalizeModuleWeights(def.slotCount, slide.moduleWeights);
+              const totalW = weights.reduce((s, v) => s + v, 0) || 1;
+              const presets = LAYOUT_RATIO_PRESETS[slide.layoutId] ?? [];
+              return (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50/70 px-2.5 py-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-[11px] font-semibold text-slate-800">
+                        {def.name}
+                      </div>
+                      <div className="text-[9.5px] text-slate-500">
+                        {def.slotCount} modules (legacy layout)
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleLayoutClick('single')}
+                      className="shrink-0 rounded border border-teal-500 bg-white px-2 py-1 text-[10px] font-semibold text-teal-700 hover:bg-teal-50"
+                    >
+                      Convert to 1 Cell
+                    </button>
+                  </div>
+
+                  {/* Asymmetric module ratio controls */}
+                  <div className="space-y-1.5 rounded-md border border-slate-200 bg-slate-50/70 p-2">
+                    <span className="text-[10.5px] font-semibold text-slate-700">
+                      Module Ratio
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {presets.map((preset) => {
+                        const isActive =
+                          preset.weights.length === weights.length &&
+                          preset.weights.every((val, i) => Math.abs(val - weights[i]) < 0.01);
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => onUpdateSlide({ moduleWeights: [...preset.weights] })}
+                            className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
+                              isActive
+                                ? 'border-teal-500 bg-teal-600 text-white'
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-teal-400 hover:text-teal-800'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-4 gap-1 pt-0.5">
+                      {weights.map((wt, idx) => (
+                        <div key={idx} className="space-y-0.5">
+                          <div className="flex items-center justify-between text-[9.5px] text-slate-500">
+                            <span className="font-semibold">#{idx + 1}</span>
+                            <span>{Math.round((wt / totalW) * 100)}%</span>
+                          </div>
+                          <select
+                            value={String(wt)}
+                            onChange={(e) => handleUpdateModuleWeight(idx, Number(e.target.value))}
+                            className="w-full rounded border border-slate-200 bg-white px-1 py-0.5 text-[10px] outline-none focus:border-teal-500"
+                          >
+                            {WEIGHT_OPTIONS.map((opt) => (
+                              <option key={opt} value={String(opt)}>
+                                {opt}×
+                              </option>
+                            ))}
+                            {!WEIGHT_OPTIONS.includes(wt) && <option value={String(wt)}>{wt}×</option>}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          )}
+        </section>
+
+        {/* Active Cell Editor (redundant "Selected Module" header & tabs removed) */}
+        <section className="space-y-2.5 border-t border-slate-100 pt-4">
           {/* Recursive breadcrumb trail */}
           {breadcrumb.length > 1 && (
             <div className="flex flex-wrap items-center gap-0.5 rounded-md border border-teal-200/80 bg-teal-50/60 px-2 py-1 text-[10px]">
@@ -564,7 +776,7 @@ export function InspectorPanel({
               {isSubNode && (
                 <div className="flex items-center justify-between gap-1 border-b border-slate-200 pb-2">
                   <span className="text-[10.5px] font-bold text-teal-900">
-                    Ô con ({Math.round((activeWeight / siblingTotalWeight) * 100)}%)
+                    Cell ({Math.round((activeWeight / siblingTotalWeight) * 100)}%)
                   </span>
                   <div className="flex items-center gap-1">
                     <select
@@ -575,7 +787,7 @@ export function InspectorPanel({
                           weight: Number(e.target.value),
                         }))
                       }
-                      title="Tỷ lệ kích thước trong khung cha"
+                      title="Relative size in parent"
                       className="rounded border border-slate-200 bg-white px-1 py-0.5 text-[10px] outline-none focus:border-teal-500"
                     >
                       {WEIGHT_OPTIONS.map((opt) => (
@@ -615,7 +827,7 @@ export function InspectorPanel({
               <div>
                 <div className="mb-0.5 flex items-center justify-between gap-2">
                   <label className="text-[10px] font-medium text-slate-500">
-                    {isSubNode ? 'Tiêu đề ô con' : 'Tiêu đề cấu phần (1 ý phụ)'}
+                    Title
                   </label>
                   <button
                     type="button"
@@ -633,11 +845,11 @@ export function InspectorPanel({
                   >
                     {activeNode.showTitle === false ? (
                       <>
-                        <EyeOff className="h-3 w-3" /> Đang ẩn
+                        <EyeOff className="h-3 w-3" /> Hidden
                       </>
                     ) : (
                       <>
-                        <Eye className="h-3 w-3" /> Đang hiện
+                        <Eye className="h-3 w-3" /> Shown
                       </>
                     )}
                   </button>
@@ -653,14 +865,13 @@ export function InspectorPanel({
 
               <div>
                 <label className="mb-0.5 block text-[10px] font-medium text-slate-500">
-                  Kiểu khung trình bày
+                  Style
                 </label>
-                <div className="grid grid-cols-3 gap-1">
+                <div className="grid grid-cols-2 gap-1">
                   {(
                     [
-                      { id: 'card', label: 'Thẻ viền' },
-                      { id: 'tinted', label: 'Nền nhẹ' },
-                      { id: 'minimal', label: 'Tối giản' },
+                      { id: 'card', label: 'Card' },
+                      { id: 'tinted', label: 'Tinted' },
                     ] as { id: ModuleStyle; label: string }[]
                   ).map((st) => (
                     <button
@@ -679,7 +890,7 @@ export function InspectorPanel({
                 </div>
               </div>
 
-              {/* Recursive sub-module split controls (available at every level up to MAX_SPLIT_DEPTH) */}
+              {/* Recursive sub-module split controls */}
               <div className="space-y-2 rounded-md border border-slate-200 bg-white p-2">
                 <div className="flex items-center justify-between gap-1">
                   <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-700">
@@ -688,7 +899,7 @@ export function InspectorPanel({
                     ) : (
                       <Rows3 className="h-3.5 w-3.5 text-teal-600" />
                     )}
-                    Chia nhỏ ô này
+                    Split Cell
                   </span>
 
                   {hasChildren ? (
@@ -697,7 +908,7 @@ export function InspectorPanel({
                       onClick={handleMergeChildren}
                       className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                     >
-                      <Merge className="h-3 w-3" /> Gộp lại
+                      <Merge className="h-3 w-3" /> Merge
                     </button>
                   ) : canSplitFurther ? (
                     <div className="flex items-center gap-1">
@@ -706,18 +917,18 @@ export function InspectorPanel({
                         onClick={() => handleSplit('vertical')}
                         className="inline-flex items-center gap-0.5 rounded bg-teal-600 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-teal-700"
                       >
-                        <Rows3 className="h-3 w-3" /> Dọc
+                        <Rows3 className="h-3 w-3" /> Vertical
                       </button>
                       <button
                         type="button"
                         onClick={() => handleSplit('horizontal')}
                         className="inline-flex items-center gap-0.5 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-slate-900"
                       >
-                        <Columns3 className="h-3 w-3" /> Ngang
+                        <Columns3 className="h-3 w-3" /> Horizontal
                       </button>
                     </div>
                   ) : (
-                    <span className="text-[9.5px] text-slate-400">Đạt cấp tối đa</span>
+                    <span className="text-[9.5px] text-slate-400">Max depth</span>
                   )}
                 </div>
 
@@ -731,20 +942,24 @@ export function InspectorPanel({
                         <button
                           type="button"
                           onClick={() => mutateActiveNode((n) => ({ ...n, subDirection: 'vertical' }))}
-                          className={`inline-flex items-center justify-center gap-1 rounded py-1 text-[10px] font-semibold ${
-                            dir === 'vertical' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                          className={`inline-flex items-center justify-center gap-1 rounded py-1 text-[10px] font-semibold transition-colors ${
+                            dir === 'vertical'
+                              ? 'bg-teal-600 text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          <Rows3 className="h-3 w-3" /> Xếp dọc
+                          <Rows3 className="h-3 w-3" /> Vertical
                         </button>
                         <button
                           type="button"
                           onClick={() => mutateActiveNode((n) => ({ ...n, subDirection: 'horizontal' }))}
-                          className={`inline-flex items-center justify-center gap-1 rounded py-1 text-[10px] font-semibold ${
-                            dir === 'horizontal' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                          className={`inline-flex items-center justify-center gap-1 rounded py-1 text-[10px] font-semibold transition-colors ${
+                            dir === 'horizontal'
+                              ? 'bg-slate-800 text-white shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          <Columns3 className="h-3 w-3" /> Xếp ngang
+                          <Columns3 className="h-3 w-3" /> Horizontal
                         </button>
                       </div>
 
@@ -758,7 +973,7 @@ export function InspectorPanel({
                               onClick={() => onSelectSubModule(sm.id)}
                               className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:border-teal-400 hover:bg-teal-50 hover:text-teal-800"
                             >
-                              Ô #{si + 1} ({Math.round((w / totalChildW) * 100)}%)
+                              Cell #{si + 1} ({Math.round((w / totalChildW) * 100)}%)
                             </button>
                           );
                         })}
@@ -768,13 +983,10 @@ export function InspectorPanel({
                             onClick={() => handleSplit(dir)}
                             className="inline-flex items-center gap-0.5 rounded border border-dashed border-teal-400 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700 hover:bg-teal-50"
                           >
-                            <Plus className="h-2.5 w-2.5" /> Thêm
+                            <Plus className="h-2.5 w-2.5" /> Add
                           </button>
                         )}
                       </div>
-                      <p className="text-[9.5px] leading-snug text-slate-500">
-                        Nhấp vào từng <strong>Ô #</strong> để thêm thành phần hoặc chia nhỏ tiếp ngang/dọc.
-                      </p>
                       {(() => {
                         const anyVisible = children.some((c) => c.showTitle !== false);
                         return (
@@ -793,11 +1005,11 @@ export function InspectorPanel({
                           >
                             {anyVisible ? (
                               <>
-                                <EyeOff className="h-3 w-3" /> Ẩn tiêu đề các ô con
+                                <EyeOff className="h-3 w-3" /> Hide child titles
                               </>
                             ) : (
                               <>
-                                <Eye className="h-3 w-3" /> Hiện tiêu đề các ô con
+                                <Eye className="h-3 w-3" /> Show child titles
                               </>
                             )}
                           </button>
@@ -813,7 +1025,7 @@ export function InspectorPanel({
                 <>
                   <div>
                     <label className="mb-1 block text-[10px] font-medium text-slate-500">
-                      Thêm thành phần vào ô này
+                      Add Component (A–Z)
                     </label>
                     <div className="grid grid-cols-3 gap-1">
                       {COMPONENT_CATALOG.map(({ type, label, Icon }) => (
@@ -833,7 +1045,7 @@ export function InspectorPanel({
                   <div className="space-y-2">
                     {activeNode.components.length === 0 ? (
                       <p className="py-2 text-center text-[11px] text-slate-400">
-                        Chưa có thành phần nào. Nhấn các nút ở trên để thêm.
+                        No components yet. Select one above to add.
                       </p>
                     ) : (
                       activeNode.components.map((cmp, ci) => {
@@ -899,16 +1111,17 @@ export function InspectorPanel({
         </section>
       </div>
 
-      {/* Confirmation dialog for 4 -> 3 layout switch */}
+      {/* Confirmation dialog for reducing top-level modules */}
       {pendingLayout && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
           <div className="w-full max-w-sm rounded-lg bg-white p-4 shadow-xl">
-            <h4 className="text-sm font-bold text-slate-900">Xác nhận đổi từ 4 sang 3 cấu phần</h4>
+            <h4 className="text-sm font-bold text-slate-900">
+              Merge {pendingLayout.fromCount} modules into {pendingLayout.toCount}?
+            </h4>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              Cấu phần <strong>"{pendingLayout.overflowTitle}"</strong> đang có{' '}
-              <strong>{pendingLayout.overflowCount} thành phần</strong>. Khi chuyển sang bố cục 3
-              cấu phần, hệ thống sẽ <strong>gộp</strong> các thành phần đó vào cấu phần thứ 3 để
-              không làm mất dữ liệu.
+              <strong>"{pendingLayout.overflowTitle}"</strong> (and any following modules) contain{' '}
+              <strong>{pendingLayout.overflowCount} component(s)</strong>. They will be merged into
+              the last remaining cell so no content is lost.
             </p>
             <div className="mt-4 flex justify-end gap-2">
               <button
@@ -916,7 +1129,7 @@ export function InspectorPanel({
                 onClick={() => setPendingLayout(null)}
                 className="rounded border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                Hủy
+                Cancel
               </button>
               <button
                 type="button"
@@ -926,7 +1139,7 @@ export function InspectorPanel({
                 }}
                 className="rounded bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
               >
-                Gộp & Đổi bố cục
+                Merge & Switch
               </button>
             </div>
           </div>

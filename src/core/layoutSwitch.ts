@@ -9,8 +9,8 @@ import type {
 } from '../types/deck';
 import { getLayoutDefinition } from './layouts';
 
-/** Maximum nesting levels: 0 (Module) -> 1 (Sub) -> 2 (Sub-sub) -> 3 (Leaf split) */
-export const MAX_SPLIT_DEPTH = 4;
+/** Maximum nesting levels: 0 (Module) -> 1..5 nested split levels */
+export const MAX_SPLIT_DEPTH = 6;
 
 export function createId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36).slice(-4)}`;
@@ -19,7 +19,7 @@ export function createId(prefix: string): string {
 export function createEmptyModule(index: number): Module {
   return {
     id: createId('mod'),
-    title: `Cấu phần ${index + 1}`,
+    title: `Module ${index + 1}`,
     style: 'card',
     components: [],
   };
@@ -28,7 +28,7 @@ export function createEmptyModule(index: number): Module {
 export function createEmptySubModule(index: number): SubModule {
   return {
     id: createId('sub'),
-    title: `Ô con ${index + 1}`,
+    title: `Cell ${index + 1}`,
     style: 'card',
     weight: 1,
     components: [],
@@ -98,7 +98,7 @@ export function getNodeBreadcrumb(
     const children = parent.subModules ?? [];
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
-      path.push({ id: child.id, label: `Ô #${i + 1}` });
+      path.push({ id: child.id, label: `Cell #${i + 1}` });
       if (child.id === targetId) return true;
       if (walk(child)) return true;
       path.pop();
@@ -173,7 +173,7 @@ export function splitModule<T extends ModularNode>(
   }
   const first: SubModule = {
     id: createId('sub'),
-    title: 'Ô con 1',
+    title: 'Cell 1',
     style: 'card',
     weight: 1,
     components: [...node.components],

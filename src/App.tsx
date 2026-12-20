@@ -73,7 +73,7 @@ export default function App() {
       const res = saveWorkspaceState(workspace);
       if (!res.ok && res.reason === 'quota') {
         showToast(
-          'Bộ nhớ trình duyệt sắp đầy. Hãy giảm kích thước ảnh hoặc nhấn "Lưu JSON" để sao lưu.',
+          'Browser storage is nearly full. Use smaller images or click "Save" to back up JSON.',
           'error'
         );
       }
@@ -163,16 +163,23 @@ export default function App() {
   function handleAddSlide() {
     const newSlide: Slide = {
       id: createId('slide'),
-      kicker: 'MỤC MỚI',
-      actionTitle: 'Tiêu đề hành động tóm tắt đại ý của slide',
+      kicker: 'NEW SECTION',
+      actionTitle: 'Key takeaway for this slide',
       subtitle: '',
-      layoutId: 'three-columns',
+      layoutId: 'single',
       source: '',
-      modules: [createEmptyModule(0), createEmptyModule(1), createEmptyModule(2)],
+      modules: [
+        {
+          ...createEmptyModule(0),
+          title: 'Main Content',
+          showTitle: false,
+        },
+      ],
     };
     updateActiveDeck((deck) => ({ ...deck, slides: [...deck.slides, newSlide] }));
     setActiveSlideId(newSlide.id);
     setSelectedModuleId(newSlide.modules[0].id);
+    setSelectedSubModuleId(null);
   }
 
   function handleDuplicateSlide(slideId: string) {
@@ -193,7 +200,7 @@ export default function App() {
     nextSlides.splice(idx + 1, 0, copy);
     updateActiveDeck((deck) => ({ ...deck, slides: nextSlides }));
     setActiveSlideId(copy.id);
-    showToast('Đã nhân bản slide.', 'success');
+    showToast('Slide duplicated.', 'success');
   }
 
   function handleDeleteSlide(slideId: string) {
@@ -225,7 +232,7 @@ export default function App() {
     a.download = `modular-deck-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Đã sao lưu dự án ra tệp JSON.', 'success');
+    showToast('Workspace saved to JSON.', 'success');
   }
 
   async function handleImportJson(file: File) {
@@ -241,7 +248,7 @@ export default function App() {
       const nextDeck =
         res.state.decks.find((d) => d.id === res.state.activeDeckId) ?? res.state.decks[0];
       setActiveSlideId(nextDeck.slides[0]?.id ?? '');
-      showToast('Đã khôi phục toàn bộ dự án từ tệp JSON.', 'success');
+      showToast('Workspace restored from JSON.', 'success');
       return;
     }
 
@@ -257,7 +264,7 @@ export default function App() {
       }));
       setActiveSlideId(importedDeck.slides[0]?.id ?? '');
       setSelectedSubModuleId(null);
-      showToast(`Đã nhập bộ báo cáo "${importedDeck.title}" (${importedDeck.slides.length} slide).`, 'success');
+      showToast(`Imported deck "${importedDeck.title}" (${importedDeck.slides.length} slides).`, 'success');
       return;
     }
 
@@ -269,7 +276,7 @@ export default function App() {
     setActiveSlideId(res.slide.id);
     setSelectedModuleId(res.slide.modules[0]?.id ?? null);
     setSelectedSubModuleId(null);
-    showToast(`Đã thêm slide mới "${res.slide.actionTitle || 'Không tiêu đề'}" để chỉnh sửa.`, 'success');
+    showToast(`Added slide "${res.slide.actionTitle || 'Untitled'}".`, 'success');
   }
 
   async function handleExportPptx(scope: 'deck' | 'current-slide') {
@@ -279,9 +286,9 @@ export default function App() {
         scope,
         activeSlideId: activeSlide.id,
       });
-      showToast(`Đã xuất "${res.fileName}" (${res.slideCount} slide native).`, 'success');
+      showToast(`Exported "${res.fileName}" (${res.slideCount} slide${res.slideCount > 1 ? 's' : ''}).`, 'success');
     } catch {
-      showToast('Không thể xuất tệp PowerPoint. Vui lòng kiểm tra lại dữ liệu slide.', 'error');
+      showToast('Failed to export PowerPoint. Please check slide data.', 'error');
     } finally {
       setIsExporting(false);
     }
@@ -301,7 +308,7 @@ export default function App() {
         onChangeDeckTitle={(title) => updateActiveDeck((d) => ({ ...d, title }))}
         onChangeBrandKit={(brandKitId) => {
           updateActiveDeck((d) => ({ ...d, brandKitId }));
-          showToast('Đã áp dụng Brand Kit mới cho toàn bộ báo cáo.', 'info');
+          showToast('Brand kit applied to deck.', 'info');
         }}
         onOpenBrandKitModal={() => setShowBrandKitModal(true)}
         onExportJson={handleExportJson}
@@ -370,7 +377,7 @@ export default function App() {
                     : { ...d, brandKitId: nextKits[0].id }
               ),
             }));
-            showToast('Đã lưu và áp dụng Brand Kit.', 'success');
+            showToast('Brand kit saved and applied.', 'success');
           }}
           onError={(msg) => showToast(msg, 'error')}
         />

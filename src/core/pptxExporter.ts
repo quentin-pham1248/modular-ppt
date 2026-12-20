@@ -269,7 +269,7 @@ function addKpiComponent(
     margin: [0, 0, 0, 0],
   });
 
-  if (cmp.trendText) {
+  if (cmp.showTrend !== false && cmp.trendText) {
     const trendColor =
       cmp.trend === 'up'
         ? '059669'
@@ -495,37 +495,103 @@ async function addIconLabelComponent(
   h: number,
   brandKit: BrandKit
 ): Promise<void> {
+  const showIcon = cmp.showIcon !== false;
+  const align = cmp.align ?? 'left';
+  const isCentered = align === 'center';
+  const isRight = align === 'right';
   const iconBoxSize = 0.38;
-  // Soft circular/rounded badge behind icon
-  slide.addShape('roundRect', {
-    x,
-    y: y + 0.02,
-    w: iconBoxSize,
-    h: iconBoxSize,
-    fill: { color: stripHash(brandKit.colors.surface) },
-    line: { color: stripHash(brandKit.colors.border), width: 0.5 },
-    rectRadius: 0.08,
-  });
 
-  const pngData = await renderIconToPngDataUrl(cmp.iconName, brandKit.colors.primary, 96);
-  if (pngData) {
-    slide.addImage({
-      data: pngData,
-      x: x + 0.08,
-      y: y + 0.1,
-      w: 0.22,
-      h: 0.22,
+  if (isCentered) {
+    let textY = y;
+    if (showIcon) {
+      const boxX = x + (w - iconBoxSize) / 2;
+      slide.addShape('roundRect', {
+        x: boxX,
+        y: y + 0.02,
+        w: iconBoxSize,
+        h: iconBoxSize,
+        fill: { color: stripHash(brandKit.colors.surface) },
+        line: { color: stripHash(brandKit.colors.border), width: 0.5 },
+        rectRadius: 0.08,
+      });
+      const pngData = await renderIconToPngDataUrl(cmp.iconName, brandKit.colors.primary, 96);
+      if (pngData) {
+        slide.addImage({
+          data: pngData,
+          x: boxX + 0.08,
+          y: y + 0.1,
+          w: 0.22,
+          h: 0.22,
+        });
+      }
+      textY = y + iconBoxSize + 0.08;
+    }
+
+    slide.addText(cmp.title, {
+      x,
+      y: textY,
+      w,
+      h: 0.24,
+      align: 'center',
+      fontFace: brandKit.fonts.heading,
+      fontSize: 10.5,
+      bold: true,
+      color: stripHash(brandKit.colors.primary),
+      margin: [0, 0, 0, 0],
+      valign: 'top',
     });
+
+    if (cmp.description.trim()) {
+      slide.addText(cmp.description, {
+        x,
+        y: textY + 0.24,
+        w,
+        h: Math.max(0.28, h - (textY - y) - 0.24),
+        align: 'center',
+        fontFace: brandKit.fonts.body,
+        fontSize: 9.5,
+        color: stripHash(brandKit.colors.text),
+        margin: [0, 0, 0, 0],
+        valign: 'top',
+        lineSpacingMultiple: 1.15,
+      });
+    }
+    return;
   }
 
-  const textX = x + iconBoxSize + 0.12;
-  const textW = Math.max(0.6, w - iconBoxSize - 0.12);
+  let textX = x;
+  let textW = w;
+  if (showIcon) {
+    const boxX = isRight ? x + w - iconBoxSize : x;
+    slide.addShape('roundRect', {
+      x: boxX,
+      y: y + 0.02,
+      w: iconBoxSize,
+      h: iconBoxSize,
+      fill: { color: stripHash(brandKit.colors.surface) },
+      line: { color: stripHash(brandKit.colors.border), width: 0.5 },
+      rectRadius: 0.08,
+    });
+    const pngData = await renderIconToPngDataUrl(cmp.iconName, brandKit.colors.primary, 96);
+    if (pngData) {
+      slide.addImage({
+        data: pngData,
+        x: boxX + 0.08,
+        y: y + 0.1,
+        w: 0.22,
+        h: 0.22,
+      });
+    }
+    textX = isRight ? x : x + iconBoxSize + 0.12;
+    textW = Math.max(0.6, w - iconBoxSize - 0.12);
+  }
 
   slide.addText(cmp.title, {
     x: textX,
     y,
     w: textW,
     h: 0.24,
+    align,
     fontFace: brandKit.fonts.heading,
     fontSize: 10.5,
     bold: true,
@@ -540,6 +606,7 @@ async function addIconLabelComponent(
       y: y + 0.24,
       w: textW,
       h: Math.max(0.28, h - 0.24),
+      align,
       fontFace: brandKit.fonts.body,
       fontSize: 9.5,
       color: stripHash(brandKit.colors.text),

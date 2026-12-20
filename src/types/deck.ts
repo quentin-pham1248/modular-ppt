@@ -6,6 +6,7 @@ export type SafeFontFamily =
   | 'Be Vietnam Pro';
 
 export type LayoutId =
+  | 'single'
   | 'two-columns'
   | 'three-columns'
   | 'four-columns'
@@ -84,6 +85,8 @@ export interface KpiComponent {
   label: string;
   trend?: TrendDirection;
   trendText?: string;
+  /** Whether to show the trend indicator row (defaults to true) */
+  showTrend?: boolean;
   /** Horizontal alignment inside the KPI card (defaults to 'left') */
   align?: TextAlign;
 }
@@ -127,6 +130,10 @@ export interface IconLabelComponent {
   iconName: string;
   title: string;
   description: string;
+  /** Whether to show the icon badge (defaults to true) */
+  showIcon?: boolean;
+  /** Horizontal alignment (defaults to 'left') */
+  align?: TextAlign;
 }
 
 export interface BigIconComponent {

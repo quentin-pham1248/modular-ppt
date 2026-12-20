@@ -35,4 +35,17 @@ describe('layoutSwitch', () => {
     const totalAfter = switched.modules.reduce((s, m) => s + m.components.length, 0);
     expect(totalAfter).toBe(totalBefore);
   });
+
+  it('merges all modules into 1 single cell when switching to single layout', () => {
+    const slide = createDefaultWorkspace().decks[0].slides[0]; // three-columns (3 modules)
+    const totalBefore = slide.modules.reduce((s, m) => s + m.components.length, 0);
+    const analysis = analyzeLayoutSwitch(slide, 'single');
+    expect(analysis.requiresConfirmation).toBe(true);
+    expect(analysis.toCount).toBe(1);
+
+    const switched = applyLayoutSwitch(slide, 'single');
+    expect(switched.layoutId).toBe('single');
+    expect(switched.modules).toHaveLength(1);
+    expect(switched.modules[0].components).toHaveLength(totalBefore);
+  });
 });

@@ -23,7 +23,7 @@ export interface LayoutDefinition {
   id: LayoutId;
   name: string;
   description: string;
-  slotCount: 2 | 3 | 4;
+  slotCount: 1 | 2 | 3 | 4;
   slots: RectInches[];
   isTimeline?: boolean;
 }
@@ -120,96 +120,104 @@ function heroBottomCount(topCount: 2 | 3): RectInches[] {
 export const LAYOUT_DEFINITIONS: LayoutDefinition[] = [
   {
     id: 'two-columns',
-    name: '2 cột bằng nhau',
-    description: 'Hai khối nội dung lớn cân đối (so sánh, vấn đề/giải pháp).',
+    name: '2 Columns',
+    description: 'Two balanced content blocks.',
     slotCount: 2,
     slots: equalColumns(2),
   },
   {
     id: 'three-columns',
-    name: '3 cột bằng nhau',
-    description: 'Ba trụ cột song song hỗ trợ trực tiếp cho đại ý chính.',
+    name: '3 Columns',
+    description: 'Three parallel pillars.',
     slotCount: 3,
     slots: equalColumns(3),
   },
   {
     id: 'four-columns',
-    name: '4 cột ngang',
-    description: 'Bốn điểm chính hoặc chỉ số so sánh theo chiều ngang.',
+    name: '4 Columns',
+    description: 'Four horizontal items or metrics.',
     slotCount: 4,
     slots: equalColumns(4),
   },
   {
     id: 'grid-2x2',
-    name: 'Lưới 2×2',
-    description: 'Phù hợp cho SWOT, ma trận ưu tiên hoặc 4 khía cạnh ngang nhau.',
+    name: '2×2 Grid',
+    description: 'Matrix, SWOT, or four equal quadrants.',
     slotCount: 4,
     slots: grid2x2(),
   },
   {
     id: 'hero-left-3',
-    name: '1 chính trái + 3 phụ phải',
-    description: 'Nhấn mạnh biểu đồ/dữ liệu trọng tâm bên trái, 3 luận điểm bên phải.',
+    name: 'Hero Left + 3',
+    description: 'Main focus on the left, 3 items on the right.',
     slotCount: 4,
     slots: heroLeftCount(3),
   },
   {
     id: 'hero-left-2',
-    name: '1 chính trái + 2 phụ phải',
-    description: 'Không gian thoáng hơn: 1 vùng trọng tâm bên trái, 2 khối phụ bên phải.',
+    name: 'Hero Left + 2',
+    description: 'Main focus on the left, 2 items on the right.',
     slotCount: 3,
     slots: heroLeftCount(2),
   },
   {
     id: 'hero-right-3',
-    name: '3 phụ trái + 1 chính phải',
-    description: '3 luận điểm bên trái dẫn tới biểu đồ/kết luận trọng tâm bên phải.',
+    name: 'Hero Right + 3',
+    description: '3 items on the left, main focus on the right.',
     slotCount: 4,
     slots: heroRightCount(3),
   },
   {
     id: 'hero-right-2',
-    name: '2 phụ trái + 1 chính phải',
-    description: '2 khối phân tích bên trái, 1 vùng trọng tâm lớn bên phải.',
+    name: 'Hero Right + 2',
+    description: '2 items on the left, main focus on the right.',
     slotCount: 3,
     slots: heroRightCount(2),
   },
   {
     id: 'hero-top-3',
-    name: '1 chính trên + 3 phụ dưới',
-    description: 'Tổng quan/biểu đồ phía trên và 3 kết luận chi tiết phía dưới.',
+    name: 'Hero Top + 3',
+    description: 'Overview on top, 3 items below.',
     slotCount: 4,
     slots: heroTopCount(3),
   },
   {
     id: 'hero-top-2',
-    name: '1 chính trên + 2 phụ dưới',
-    description: 'Tổng quan phía trên và 2 khối phân tích cân đối phía dưới.',
+    name: 'Hero Top + 2',
+    description: 'Overview on top, 2 items below.',
     slotCount: 3,
     slots: heroTopCount(2),
   },
   {
     id: 'hero-bottom-3',
-    name: '3 phụ trên + 1 chính dưới',
-    description: '3 chỉ số/luận điểm phía trên, kết luận hoặc biểu đồ lớn phía dưới.',
+    name: 'Hero Bottom + 3',
+    description: '3 items on top, main focus below.',
     slotCount: 4,
     slots: heroBottomCount(3),
   },
   {
     id: 'hero-bottom-2',
-    name: '2 phụ trên + 1 chính dưới',
-    description: '2 khối tóm tắt phía trên và 1 khối trọng tâm rộng phía dưới.',
+    name: 'Hero Bottom + 2',
+    description: '2 items on top, main focus below.',
     slotCount: 3,
     slots: heroBottomCount(2),
   },
 ];
+
+export const SINGLE_LAYOUT_DEFINITION: LayoutDefinition = {
+  id: 'single',
+  name: 'Single cell',
+  description: 'Start from one cell and split vertically or horizontally.',
+  slotCount: 1,
+  slots: [{ x: BODY_LEFT, y: BODY_TOP, w: BODY_WIDTH, h: BODY_HEIGHT }],
+};
 
 export const LAYOUT_MAP: Record<LayoutId, LayoutDefinition> = LAYOUT_DEFINITIONS.reduce(
   (acc, item) => {
     acc[item.id] = item;
     return acc;
   },
-  {} as Record<LayoutId, LayoutDefinition>
+  { single: SINGLE_LAYOUT_DEFINITION } as Record<LayoutId, LayoutDefinition>
 );
 
 export function getLayoutDefinition(layoutId: LayoutId): LayoutDefinition {
@@ -320,6 +328,9 @@ export function resolveSlideSlots(layoutId: LayoutId, moduleWeights?: number[]):
   };
 
   switch (layoutId) {
+    case 'single':
+      return [bodyRect];
+
     case 'two-columns':
     case 'three-columns':
     case 'four-columns':
@@ -438,6 +449,7 @@ export interface RatioPreset {
 }
 
 export const LAYOUT_RATIO_PRESETS: Record<LayoutId, RatioPreset[]> = {
+  single: [{ label: '100%', weights: [1] }],
   'two-columns': [
     { label: '1 : 1', weights: [1, 1] },
     { label: '1 : 2', weights: [1, 2] },

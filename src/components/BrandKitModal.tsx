@@ -13,14 +13,14 @@ interface BrandKitModalProps {
 }
 
 const COLOR_FIELDS: { key: keyof BrandColors; label: string }[] = [
-  { key: 'primary', label: 'Màu chính' },
-  { key: 'secondary', label: 'Màu phụ' },
-  { key: 'accent', label: 'Màu nhấn' },
-  { key: 'background', label: 'Nền slide' },
-  { key: 'surface', label: 'Nền thẻ nhẹ' },
-  { key: 'border', label: 'Đường viền' },
-  { key: 'text', label: 'Chữ chính' },
-  { key: 'mutedText', label: 'Chữ phụ / nguồn' },
+  { key: 'primary', label: 'Primary' },
+  { key: 'secondary', label: 'Secondary' },
+  { key: 'accent', label: 'Accent' },
+  { key: 'background', label: 'Background' },
+  { key: 'surface', label: 'Surface' },
+  { key: 'border', label: 'Border' },
+  { key: 'text', label: 'Text' },
+  { key: 'mutedText', label: 'Muted Text' },
 ];
 
 export function BrandKitModal({
@@ -45,7 +45,7 @@ export function BrandKitModal({
     const copy: BrandKit = {
       ...structuredClone(current),
       id: createId('bk'),
-      name: `${current.name} (Bản sao)`,
+      name: `${current.name} (Copy)`,
     };
     setDrafts((prev) => [...prev, copy]);
     setSelectedId(copy.id);
@@ -54,7 +54,7 @@ export function BrandKitModal({
   function handleCreate() {
     const created: BrandKit = {
       id: createId('bk'),
-      name: 'Brand Kit mới',
+      name: 'New Brand Kit',
       colors: { ...current.colors },
       fonts: { ...current.fonts },
       logoDataUrl: null,
@@ -76,9 +76,9 @@ export function BrandKitModal({
       <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">Quản lý Brand Kit doanh nghiệp</h2>
+            <h2 className="text-sm font-bold text-slate-900">Brand Kits</h2>
             <p className="text-[11px] text-slate-500">
-              Cấu hình màu sắc, font chữ tiếng Việt an toàn, logo và chân trang mặc định.
+              Configure colors, safe fonts, logo, and default footer.
             </p>
           </div>
           <button
@@ -119,12 +119,12 @@ export function BrandKitModal({
                 onClick={handleCreate}
                 className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-slate-900 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800"
               >
-                <Plus className="h-3 w-3" /> Tạo mới
+                <Plus className="h-3 w-3" /> New
               </button>
               <button
                 type="button"
                 onClick={handleDuplicate}
-                title="Nhân bản Brand Kit"
+                title="Duplicate"
                 className="rounded border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
               >
                 <Copy className="h-3.5 w-3.5" />
@@ -133,7 +133,7 @@ export function BrandKitModal({
                 type="button"
                 disabled={drafts.length <= 1}
                 onClick={handleDelete}
-                title="Xóa Brand Kit"
+                title="Delete"
                 className="rounded border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -144,7 +144,7 @@ export function BrandKitModal({
           {/* Editor body */}
           <div className="flex-1 space-y-4 overflow-y-auto p-5">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Tên Brand Kit</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Name</label>
               <input
                 type="text"
                 value={current.name}
@@ -154,7 +154,7 @@ export function BrandKitModal({
             </div>
 
             <div>
-              <h3 className="mb-2 text-xs font-semibold text-slate-700">Bảng màu</h3>
+              <h3 className="mb-2 text-xs font-semibold text-slate-700">Palette</h3>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {COLOR_FIELDS.map(({ key, label }) => (
                   <label key={key} className="space-y-1 text-[11px] text-slate-600">
@@ -181,7 +181,7 @@ export function BrandKitModal({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Font tiêu đề</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Heading Font</label>
                 <select
                   value={current.fonts.heading}
                   onChange={(e) =>
@@ -199,7 +199,7 @@ export function BrandKitModal({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Font nội dung</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Body Font</label>
                 <select
                   value={current.fonts.body}
                   onChange={(e) =>
@@ -219,7 +219,7 @@ export function BrandKitModal({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-slate-700">Logo góc trên phải</label>
+              <label className="block text-xs font-semibold text-slate-700">Top-Right Logo</label>
               <div className="flex items-center gap-3">
                 {current.logoDataUrl ? (
                   <img
@@ -229,12 +229,12 @@ export function BrandKitModal({
                   />
                 ) : (
                   <div className="flex h-10 w-28 items-center justify-center rounded border border-dashed border-slate-300 text-[10px] text-slate-400">
-                    Chưa có logo
+                    No logo
                   </div>
                 )}
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
                   <Upload className="h-3.5 w-3.5" />
-                  Tải logo (≤ 500KB)
+                  Upload (≤ 500KB)
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -244,7 +244,7 @@ export function BrandKitModal({
                       e.target.value = '';
                       if (!file) return;
                       if (file.size > 500 * 1024) {
-                        onError('Logo vượt quá 500KB. Vui lòng chọn tệp gọn nhẹ hơn.');
+                        onError('Logo exceeds 500KB. Please choose a smaller file.');
                         return;
                       }
                       const reader = new FileReader();
@@ -263,7 +263,7 @@ export function BrandKitModal({
                     onClick={() => updateCurrent({ logoDataUrl: null })}
                     className="text-xs font-medium text-red-600 hover:underline"
                   >
-                    Gỡ logo
+                    Remove
                   </button>
                 )}
               </div>
@@ -272,7 +272,7 @@ export function BrandKitModal({
             <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Tên công ty / phòng ban (Footer)
+                  Company / Team (Footer)
                 </label>
                 <input
                   type="text"
@@ -287,12 +287,12 @@ export function BrandKitModal({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Nhãn bảo mật (Footer)
+                  Confidential Label
                 </label>
                 <input
                   type="text"
                   value={current.footer.confidentialLabel}
-                  placeholder="Nội bộ / Bảo mật"
+                  placeholder="Internal / Confidential"
                   onChange={(e) =>
                     updateCurrent({
                       footer: { ...current.footer, confidentialLabel: e.target.value },
@@ -312,7 +312,7 @@ export function BrandKitModal({
                   })
                 }
               />
-              Hiển thị số trang ở chân trang (ví dụ: 1 / 3)
+              Show page number in footer (e.g. 1 / 3)
             </label>
           </div>
         </div>
@@ -323,7 +323,7 @@ export function BrandKitModal({
             onClick={onClose}
             className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
-            Hủy
+            Cancel
           </button>
           <button
             type="button"
@@ -333,7 +333,7 @@ export function BrandKitModal({
             }}
             className="rounded-md bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"
           >
-            Lưu & Áp dụng Brand Kit
+            Save & Apply
           </button>
         </div>
       </div>

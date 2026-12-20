@@ -76,7 +76,7 @@ export function checkBlockDensity(
       isOverloaded: true,
       severity: 'danger',
       utilization,
-      message: 'Nội dung quá dày, có nguy cơ tràn khung khi xuất PowerPoint.',
+      message: 'Content is too dense and may overflow in PowerPoint.',
     };
   }
   if (utilization > 0.96) {
@@ -84,7 +84,7 @@ export function checkBlockDensity(
       isOverloaded: true,
       severity: 'warning',
       utilization,
-      message: 'Cấu phần sắp đầy, nên rút gọn chữ để slide thoáng hơn.',
+      message: 'Cell is nearly full. Keep text concise.',
     };
   }
   return {

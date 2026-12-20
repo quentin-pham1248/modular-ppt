@@ -53,7 +53,7 @@ function ChartPreview({ cmp, brandKit }: ChartPreviewProps) {
   if (labels.length === 0 || series.length === 0) {
     return (
       <div className="flex h-28 items-center justify-center rounded border border-dashed border-slate-300 text-xs text-slate-400">
-        Chưa có dữ liệu biểu đồ
+        No chart data
       </div>
     );
   }
@@ -383,14 +383,14 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
         return (
           <ul className={`list-disc space-y-0.5 pl-3.5 leading-snug ${sizeClass}`} style={{ color: brandKit.colors.text }}>
             {t.bullets.map((b, i) => (
-              <li key={i}>{b || <span className="italic opacity-50">Ý trống</span>}</li>
+              <li key={i}>{b || <span className="italic opacity-50">Empty bullet</span>}</li>
             ))}
           </ul>
         );
       }
       return (
         <p className={`whitespace-pre-wrap leading-snug ${sizeClass}`} style={{ color: brandKit.colors.text }}>
-          {t.content || <span className="italic opacity-50">Nhập đoạn văn ngắn...</span>}
+          {t.content || <span className="italic opacity-50">Enter short text...</span>}
         </p>
       );
     }
@@ -447,7 +447,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
           >
             {k.label}
           </div>
-          {k.trendText && (
+          {k.showTrend !== false && k.trendText && (
             <div
               className={`mt-0.5 flex items-center gap-1 text-[8px] font-semibold leading-tight ${
                 isCentered ? 'justify-center' : isRight ? 'justify-end pr-1' : 'pl-1'
@@ -513,12 +513,12 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
           {img.dataUrl ? (
             <img
               src={img.dataUrl}
-              alt={img.caption || 'Hình minh họa'}
+              alt={img.caption || 'Slide image'}
               className={`max-h-28 w-full rounded ${img.fit === 'cover' ? 'object-cover' : 'object-contain'}`}
             />
           ) : (
             <div className="flex h-20 items-center justify-center rounded border border-dashed border-slate-300 text-[9.5px] text-slate-400">
-              Chưa chọn hình ảnh
+              No image selected
             </div>
           )}
           {img.caption && (
@@ -533,18 +533,32 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
     case 'icon-label': {
       const il = cmp as IconLabelComponent;
       const Icon = getBusinessIcon(il.iconName);
+      const showIcon = il.showIcon !== false;
+      const align = il.align ?? 'left';
+      const isCentered = align === 'center';
+      const isRight = align === 'right';
       return (
-        <div className="flex items-start gap-2">
-          <div
-            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border"
-            style={{
-              backgroundColor: brandKit.colors.surface,
-              borderColor: brandKit.colors.border,
-              color: brandKit.colors.primary,
-            }}
-          >
-            <Icon className="h-3.5 w-3.5" />
-          </div>
+        <div
+          className={`flex gap-2 ${
+            isCentered
+              ? 'flex-col items-center text-center'
+              : isRight
+                ? 'flex-row-reverse items-start text-right'
+                : 'items-start text-left'
+          }`}
+        >
+          {showIcon && (
+            <div
+              className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border"
+              style={{
+                backgroundColor: brandKit.colors.surface,
+                borderColor: brandKit.colors.border,
+                color: brandKit.colors.primary,
+              }}
+            >
+              <Icon className="h-3.5 w-3.5" />
+            </div>
+          )}
           <div className="min-w-0">
             <div className="text-[10px] font-bold leading-tight" style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}>
               {il.title}
@@ -895,7 +909,7 @@ function SubModuleNode({
           e.stopPropagation();
           listeners?.onPointerDown?.(e);
         }}
-        title="Kéo để đổi vị trí ô con"
+        title="Drag to reorder sub-cell"
         className="absolute right-1 top-1 z-20 flex h-4 w-4 items-center justify-center rounded border border-slate-300 bg-white/95 text-slate-500 opacity-0 shadow-xs transition-opacity hover:text-slate-900 group-hover/sub:opacity-100"
       >
         <GripVertical className="h-2.5 w-2.5" />
@@ -953,7 +967,7 @@ function SubModuleNode({
         <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
           {sub.components.length === 0 ? (
             <div className="flex h-full min-h-5 items-center justify-center rounded border border-dashed border-slate-300/80 px-1 text-center text-[8px] text-slate-400">
-              Ô con trống
+              Empty cell
             </div>
           ) : (
             sub.components.map((cmp) => (
@@ -1052,7 +1066,7 @@ export function ModuleBlockView({
           }`}
         >
           <AlertTriangle className="h-2.5 w-2.5" />
-          {warning.severity === 'danger' ? 'Tràn khung' : 'Sắp đầy'}
+          {warning.severity === 'danger' ? 'Overflow' : 'Nearly full'}
         </span>
       )}
 
@@ -1108,7 +1122,7 @@ export function ModuleBlockView({
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
           {module.components.length === 0 ? (
             <div className="flex h-full min-h-12 items-center justify-center rounded border border-dashed border-slate-300/80 px-2 text-center text-[9.5px] text-slate-400">
-              Cấu phần trống — chọn để thêm thành phần
+              Empty cell — click to add components
             </div>
           ) : (
             module.components.map((cmp) => (

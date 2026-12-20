@@ -41,17 +41,17 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               onChange={(e) => onChange({ ...t, mode: e.target.value as TextComponent['mode'] })}
               className={inputCls}
             >
-              <option value="bullets">Danh sách gạch đầu dòng</option>
-              <option value="paragraph">Đoạn văn ngắn</option>
+              <option value="bullets">Bullet list</option>
+              <option value="paragraph">Short paragraph</option>
             </select>
             <select
               value={t.fontSize ?? 'md'}
               onChange={(e) => onChange({ ...t, fontSize: e.target.value as TextComponent['fontSize'] })}
               className="w-24 rounded border border-slate-200 bg-white px-1.5 py-1 text-xs outline-none focus:border-teal-500"
             >
-              <option value="sm">Nhỏ</option>
-              <option value="md">Vừa</option>
-              <option value="lg">Lớn</option>
+              <option value="sm">Small</option>
+              <option value="md">Medium</option>
+              <option value="lg">Large</option>
             </select>
           </div>
 
@@ -59,7 +59,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
             <textarea
               rows={3}
               value={t.content}
-              placeholder="Nhập nội dung đoạn văn..."
+              placeholder="Enter text..."
               onChange={(e) => onChange({ ...t, content: e.target.value })}
               className={inputCls}
             />
@@ -70,7 +70,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                   <input
                     type="text"
                     value={b}
-                    placeholder={`Ý thứ ${i + 1}`}
+                    placeholder={`Point ${i + 1}`}
                     onChange={(e) => {
                       const next = [...t.bullets];
                       next[i] = e.target.value;
@@ -95,7 +95,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 onClick={() => onChange({ ...t, bullets: [...t.bullets, ''] })}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
               >
-                <Plus className="h-3 w-3" /> Thêm gạch đầu dòng
+                <Plus className="h-3 w-3" /> Add bullet
               </button>
             </div>
           )}
@@ -109,7 +109,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-1.5">
             <div className="col-span-2">
-              <label className="mb-0.5 block text-[10px] font-medium text-slate-500">Chỉ số</label>
+              <label className="mb-0.5 block text-[10px] font-medium text-slate-500">Value</label>
               <input
                 type="text"
                 value={k.value}
@@ -118,18 +118,18 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               />
             </div>
             <div>
-              <label className="mb-0.5 block text-[10px] font-medium text-slate-500">Đơn vị</label>
+              <label className="mb-0.5 block text-[10px] font-medium text-slate-500">Unit</label>
               <input
                 type="text"
                 value={k.unit ?? ''}
-                placeholder="%, tỷ..."
+                placeholder="%, M, B..."
                 onChange={(e) => onChange({ ...k, unit: e.target.value })}
                 className={inputCls}
               />
             </div>
           </div>
           <div>
-            <label className="mb-0.5 block text-[10px] font-medium text-slate-500">Nhãn mô tả</label>
+            <label className="mb-0.5 block text-[10px] font-medium text-slate-500">Label</label>
             <input
               type="text"
               value={k.label}
@@ -139,30 +139,40 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
           </div>
           <div className="grid grid-cols-3 gap-1.5">
             <select
-              value={k.trend ?? 'neutral'}
-              onChange={(e) => onChange({ ...k, trend: e.target.value as KpiComponent['trend'] })}
+              value={k.showTrend === false ? 'none' : (k.trend ?? 'neutral')}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === 'none') {
+                  onChange({ ...k, showTrend: false });
+                } else {
+                  onChange({ ...k, showTrend: true, trend: val as KpiComponent['trend'] });
+                }
+              }}
               className={inputCls}
             >
-              <option value="up">▲ Tăng</option>
-              <option value="down">▼ Giảm</option>
-              <option value="neutral">• Ổn định</option>
+              <option value="up">▲ Up</option>
+              <option value="down">▼ Down</option>
+              <option value="neutral">• Flat</option>
+              <option value="none">Hidden</option>
             </select>
-            <input
-              type="text"
-              value={k.trendText ?? ''}
-              placeholder="Ví dụ: +12% YoY"
-              onChange={(e) => onChange({ ...k, trendText: e.target.value })}
-              className={`col-span-2 ${inputCls}`}
-            />
+            {k.showTrend !== false && (
+              <input
+                type="text"
+                value={k.trendText ?? ''}
+                placeholder="e.g. +12% YoY"
+                onChange={(e) => onChange({ ...k, trendText: e.target.value })}
+                className={`col-span-2 ${inputCls}`}
+              />
+            )}
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-medium text-slate-500">Căn lề thẻ KPI</span>
+            <span className="text-[10px] font-medium text-slate-500">Align</span>
             <div className="inline-flex rounded border border-slate-200 bg-slate-50 p-0.5">
               {(
                 [
-                  { id: 'left', label: 'Trái', Icon: AlignLeft },
-                  { id: 'center', label: 'Giữa', Icon: AlignCenter },
-                  { id: 'right', label: 'Phải', Icon: AlignRight },
+                  { id: 'left', label: 'Left', Icon: AlignLeft },
+                  { id: 'center', label: 'Center', Icon: AlignCenter },
+                  { id: 'right', label: 'Right', Icon: AlignRight },
                 ] as { id: TextAlign; label: string; Icon: typeof AlignLeft }[]
               ).map(({ id, label, Icon }) => {
                 const active = (k.align ?? 'left') === id;
@@ -170,7 +180,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                   <button
                     key={id}
                     type="button"
-                    title={`Căn ${label.toLowerCase()}`}
+                    title={`Align ${label.toLowerCase()}`}
                     onClick={() => onChange({ ...k, align: id })}
                     className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                       active
@@ -199,16 +209,16 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               onChange={(e) => onChange({ ...c, chartType: e.target.value as ChartComponent['chartType'] })}
               className={inputCls}
             >
-              <option value="bar">Biểu đồ cột đứng</option>
-              <option value="hbar">Biểu đồ cột ngang</option>
-              <option value="line">Biểu đồ đường</option>
-              <option value="pie">Biểu đồ tròn</option>
-              <option value="donut">Biểu đồ vòng (Donut)</option>
+              <option value="bar">Bar chart</option>
+              <option value="hbar">Horizontal bar</option>
+              <option value="line">Line chart</option>
+              <option value="pie">Pie chart</option>
+              <option value="donut">Donut chart</option>
             </select>
             <input
               type="text"
               value={c.title ?? ''}
-              placeholder="Tiêu đề biểu đồ"
+              placeholder="Chart title"
               onChange={(e) => onChange({ ...c, title: e.target.value })}
               className={inputCls}
             />
@@ -217,7 +227,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
             <input
               type="text"
               value={c.centerText ?? ''}
-              placeholder="Chữ giữa vòng tròn (ví dụ: 142,8 tỷ)"
+              placeholder="Center text (e.g. $142.8M)"
               onChange={(e) => onChange({ ...c, centerText: e.target.value })}
               className={inputCls}
             />
@@ -230,7 +240,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 checked={c.showLegend}
                 onChange={(e) => onChange({ ...c, showLegend: e.target.checked })}
               />
-              Chú thích
+              Legend
             </label>
             <label className="inline-flex items-center gap-1">
               <input
@@ -238,20 +248,20 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 checked={c.showValues}
                 onChange={(e) => onChange({ ...c, showValues: e.target.checked })}
               />
-              Hiện số liệu
+              Values
             </label>
           </div>
 
           <div>
             <label className="mb-0.5 block text-[10px] font-medium text-slate-500">
-              Nhãn trục (cách nhau dấu phẩy)
+              Labels (comma-separated)
             </label>
             <input
               type="text"
               value={c.labels.join(', ')}
               onChange={(e) => {
                 const nextLabels = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
-                const safeLabels = nextLabels.length > 0 ? nextLabels : ['Mục 1'];
+                const safeLabels = nextLabels.length > 0 ? nextLabels : ['Item 1'];
                 const nextSeries = c.series.map((s) => ({
                   ...s,
                   values: safeLabels.map((_, idx) => s.values[idx] ?? 0),
@@ -269,7 +279,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                   <input
                     type="text"
                     value={s.name}
-                    placeholder="Tên chuỗi"
+                    placeholder="Series name"
                     onChange={(e) => {
                       const next = [...c.series];
                       next[si] = { ...s, name: e.target.value };
@@ -290,13 +300,13 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 <input
                   type="text"
                   value={s.values.join(', ')}
-                  placeholder="Số liệu cách nhau dấu phẩy"
+                  placeholder="Values (comma-separated)"
                   onChange={(e) => {
                     const parsed = e.target.value
                       .split(',')
                       .map((v) => Number(v.trim()));
                     if (parsed.some((n) => !Number.isFinite(n))) {
-                      onError?.('Vui lòng chỉ nhập số hợp lệ cho dữ liệu biểu đồ.');
+                      onError?.('Please enter valid numbers for chart data.');
                       return;
                     }
                     const next = [...c.series];
@@ -318,13 +328,13 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                     ...c,
                     series: [
                       ...c.series,
-                      { name: `Chuỗi ${c.series.length + 1}`, values: c.labels.map(() => 0) },
+                      { name: `Series ${c.series.length + 1}`, values: c.labels.map(() => 0) },
                     ],
                   })
                 }
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
               >
-                <Plus className="h-3 w-3" /> Thêm chuỗi số liệu
+                <Plus className="h-3 w-3" /> Add series
               </button>
             )}
           </div>
@@ -398,20 +408,20 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               }
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
             >
-              <Plus className="h-3 w-3" /> Thêm hàng
+              <Plus className="h-3 w-3" /> Add row
             </button>
             <button
               type="button"
               onClick={() =>
                 onChange({
                   ...tbl,
-                  headers: [...tbl.headers, `Cột ${tbl.headers.length + 1}`],
+                  headers: [...tbl.headers, `Col ${tbl.headers.length + 1}`],
                   rows: tbl.rows.map((r) => [...r, '']),
                 })
               }
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:underline"
             >
-              <Plus className="h-3 w-3" /> Thêm cột
+              <Plus className="h-3 w-3" /> Add col
             </button>
           </div>
         </div>
@@ -424,7 +434,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
         <div className="space-y-2">
           <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
             <Upload className="h-3.5 w-3.5" />
-            <span>Tải ảnh lên (PNG / JPG / WebP ≤ 1.5MB)</span>
+            <span>Upload image (PNG / JPG / WebP ≤ 1.5MB)</span>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -434,7 +444,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 e.target.value = '';
                 if (!file) return;
                 if (file.size > 1.5 * 1024 * 1024) {
-                  onError?.('Ảnh vượt quá 1.5MB. Vui lòng chọn ảnh nhỏ hơn để đảm bảo lưu trên trình duyệt.');
+                  onError?.('Image exceeds 1.5MB. Please choose a smaller file.');
                   return;
                 }
                 const reader = new FileReader();
@@ -453,13 +463,13 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               onChange={(e) => onChange({ ...img, fit: e.target.value as ImageComponent['fit'] })}
               className={inputCls}
             >
-              <option value="contain">Vừa khung</option>
-              <option value="cover">Phủ kín</option>
+              <option value="contain">Contain</option>
+              <option value="cover">Cover</option>
             </select>
             <input
               type="text"
               value={img.caption ?? ''}
-              placeholder="Chú thích ảnh"
+              placeholder="Caption"
               onChange={(e) => onChange({ ...img, caption: e.target.value })}
               className={`col-span-2 ${inputCls}`}
             />
@@ -470,36 +480,76 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
 
     case 'icon-label': {
       const il = component as IconLabelComponent;
+      const showIcon = il.showIcon !== false;
       return (
         <div className="space-y-2">
-          <div className="grid grid-cols-8 gap-1">
-            {BUSINESS_ICONS.map(({ name, label, Icon }) => (
-              <button
-                key={name}
-                type="button"
-                title={label}
-                onClick={() => onChange({ ...il, iconName: name })}
-                className={`flex h-7 items-center justify-center rounded border ${
-                  il.iconName === name
-                    ? 'border-teal-500 bg-teal-50 text-teal-700'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-              </button>
-            ))}
+          <div className="flex items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700">
+              <input
+                type="checkbox"
+                checked={showIcon}
+                onChange={(e) => onChange({ ...il, showIcon: e.target.checked })}
+              />
+              Show icon
+            </label>
+            <div className="inline-flex rounded border border-slate-200 bg-slate-50 p-0.5">
+              {(
+                [
+                  { id: 'left', label: 'Left', Icon: AlignLeft },
+                  { id: 'center', label: 'Center', Icon: AlignCenter },
+                  { id: 'right', label: 'Right', Icon: AlignRight },
+                ] as { id: TextAlign; label: string; Icon: typeof AlignLeft }[]
+              ).map(({ id, label, Icon }) => {
+                const active = (il.align ?? 'left') === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    title={`Align ${label.toLowerCase()}`}
+                    onClick={() => onChange({ ...il, align: id })}
+                    className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      active
+                        ? 'bg-white text-teal-800 shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Icon className="h-3 w-3" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+          {showIcon && (
+            <div className="grid grid-cols-8 gap-1">
+              {BUSINESS_ICONS.map(({ name, label, Icon }) => (
+                <button
+                  key={name}
+                  type="button"
+                  title={label}
+                  onClick={() => onChange({ ...il, iconName: name })}
+                  className={`flex h-7 items-center justify-center rounded border ${
+                    il.iconName === name
+                      ? 'border-teal-500 bg-teal-50 text-teal-700'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </button>
+              ))}
+            </div>
+          )}
           <input
             type="text"
             value={il.title}
-            placeholder="Tiêu đề ngắn"
+            placeholder="Short title"
             onChange={(e) => onChange({ ...il, title: e.target.value })}
             className={inputCls}
           />
           <textarea
             rows={2}
             value={il.description}
-            placeholder="Mô tả ý hỗ trợ..."
+            placeholder="Supporting description..."
             onChange={(e) => onChange({ ...il, description: e.target.value })}
             className={inputCls}
           />
@@ -535,23 +585,23 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 checked={bi.showCaption}
                 onChange={(e) => onChange({ ...bi, showCaption: e.target.checked })}
               />
-              Hiện chữ phía dưới
+              Show caption
             </label>
             <select
               value={bi.size ?? 'lg'}
               onChange={(e) => onChange({ ...bi, size: e.target.value as BigIconComponent['size'] })}
               className="w-24 rounded border border-slate-200 bg-white px-1.5 py-1 text-[10.5px] outline-none focus:border-teal-500"
             >
-              <option value="md">Vừa</option>
-              <option value="lg">Lớn</option>
-              <option value="xl">Rất lớn</option>
+              <option value="md">Medium</option>
+              <option value="lg">Large</option>
+              <option value="xl">X-Large</option>
             </select>
           </div>
           {bi.showCaption && (
             <input
               type="text"
               value={bi.caption}
-              placeholder="Nhãn ngắn dưới icon..."
+              placeholder="Short caption..."
               onChange={(e) => onChange({ ...bi, caption: e.target.value })}
               className={inputCls}
             />
@@ -570,15 +620,15 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               onChange={(e) => onChange({ ...co, tone: e.target.value as SemanticTone })}
               className={inputCls}
             >
-              <option value="info">Thông tin</option>
-              <option value="success">Điểm sáng</option>
-              <option value="warning">Cảnh báo</option>
-              <option value="danger">Rủi ro</option>
+              <option value="info">Info</option>
+              <option value="success">Success</option>
+              <option value="warning">Warning</option>
+              <option value="danger">Risk</option>
             </select>
             <input
               type="text"
               value={co.label}
-              placeholder="Nhãn (vd: KẾT LUẬN)"
+              placeholder="Label (e.g. TAKEAWAY)"
               onChange={(e) => onChange({ ...co, label: e.target.value })}
               className={`col-span-2 ${inputCls}`}
             />
@@ -586,7 +636,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
           <textarea
             rows={2}
             value={co.text}
-            placeholder="Nội dung kết luận hoặc khuyến nghị ngắn gọn..."
+            placeholder="Concise takeaway or recommendation..."
             onChange={(e) => onChange({ ...co, text: e.target.value })}
             className={inputCls}
           />
@@ -605,10 +655,10 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
             }
             className={inputCls}
           >
-            <option value="accent">Màu nhấn (Accent)</option>
-            <option value="primary">Màu chính (Primary)</option>
-            <option value="success">Xanh lá (Hoàn thành)</option>
-            <option value="warning">Vàng cam (Đang theo dõi)</option>
+            <option value="accent">Accent</option>
+            <option value="primary">Primary</option>
+            <option value="success">Success (Green)</option>
+            <option value="warning">Warning (Amber)</option>
           </select>
           <div className="space-y-1.5">
             {pb.items.map((item, idx) => (
@@ -616,7 +666,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 <input
                   type="text"
                   value={item.label}
-                  placeholder="Tên mục tiêu"
+                  placeholder="Metric name"
                   onChange={(e) => {
                     const next = [...pb.items];
                     next[idx] = { ...item, label: e.target.value };
@@ -667,12 +717,12 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
             onClick={() =>
               onChange({
                 ...pb,
-                items: [...pb.items, { label: `Chỉ tiêu ${pb.items.length + 1}`, value: 60, max: 100 }],
+                items: [...pb.items, { label: `Metric ${pb.items.length + 1}`, value: 60, max: 100 }],
               })
             }
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
           >
-            <Plus className="h-3 w-3" /> Thêm thanh tiến độ
+            <Plus className="h-3 w-3" /> Add bar
           </button>
         </div>
       );
@@ -687,7 +737,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               <input
                 type="text"
                 value={item.text}
-                placeholder="Nhãn trạng thái"
+                placeholder="Badge text"
                 onChange={(e) => {
                   const next = [...bg.items];
                   next[idx] = { ...item, text: e.target.value };
@@ -704,11 +754,11 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 }}
                 className={`col-span-4 ${inputCls}`}
               >
-                <option value="neutral">Xám</option>
-                <option value="primary">Xanh dương</option>
-                <option value="success">Xanh lá</option>
-                <option value="warning">Vàng cam</option>
-                <option value="danger">Đỏ</option>
+                <option value="neutral">Gray</option>
+                <option value="primary">Blue</option>
+                <option value="success">Green</option>
+                <option value="warning">Amber</option>
+                <option value="danger">Red</option>
               </select>
               <button
                 type="button"
@@ -729,12 +779,12 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
             onClick={() =>
               onChange({
                 ...bg,
-                items: [...bg.items, { text: 'Đang triển khai', tone: 'primary' }],
+                items: [...bg.items, { text: 'In progress', tone: 'primary' }],
               })
             }
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
           >
-            <Plus className="h-3 w-3" /> Thêm nhãn
+            <Plus className="h-3 w-3" /> Add badge
           </button>
         </div>
       );
@@ -747,7 +797,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
           <input
             type="text"
             value={dv.label ?? ''}
-            placeholder="Nhãn phân cách (tùy chọn)"
+            placeholder="Label (optional)"
             onChange={(e) => onChange({ ...dv, label: e.target.value })}
             className={`col-span-2 ${inputCls}`}
           />
@@ -756,8 +806,8 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
             onChange={(e) => onChange({ ...dv, align: e.target.value as DividerComponent['align'] })}
             className={inputCls}
           >
-            <option value="left">Trái</option>
-            <option value="center">Giữa</option>
+            <option value="left">Left</option>
+            <option value="center">Center</option>
           </select>
         </div>
       );
@@ -774,8 +824,8 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
             }
             className={inputCls}
           >
-            <option value="horizontal">Chạy ngang (1 → 2 → 3)</option>
-            <option value="vertical">Xếp dọc (trên xuống dưới)</option>
+            <option value="horizontal">Horizontal (1 → 2 → 3)</option>
+            <option value="vertical">Vertical (top to bottom)</option>
           </select>
           <div className="space-y-1.5">
             {ms.items.map((step, idx) => (
@@ -787,7 +837,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                   <input
                     type="text"
                     value={step.title}
-                    placeholder={`Bước ${idx + 1}`}
+                    placeholder={`Step ${idx + 1}`}
                     onChange={(e) => {
                       const next = [...ms.items];
                       next[idx] = { ...step, title: e.target.value };
@@ -809,7 +859,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 <input
                   type="text"
                   value={step.description ?? ''}
-                  placeholder="Mô tả ngắn (tùy chọn)"
+                  placeholder="Short description (optional)"
                   onChange={(e) => {
                     const next = [...ms.items];
                     next[idx] = { ...step, description: e.target.value };
@@ -826,12 +876,12 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               onClick={() =>
                 onChange({
                   ...ms,
-                  items: [...ms.items, { title: `Bước ${ms.items.length + 1}`, description: '' }],
+                  items: [...ms.items, { title: `Step ${ms.items.length + 1}`, description: '' }],
                 })
               }
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
             >
-              <Plus className="h-3 w-3" /> Thêm bước (tối đa 5)
+              <Plus className="h-3 w-3" /> Add step (max 5)
             </button>
           )}
         </div>

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { BrandKit, LayoutId, Module, Slide, WorkspaceState } from './types/deck';
 import {
   loadWorkspaceState,
-  parseAndValidateWorkspaceJson,
+  parseImportJson,
   saveWorkspaceState,
   serializeWorkspaceJson,
 } from './core/storage';
@@ -230,16 +230,46 @@ export default function App() {
 
   async function handleImportJson(file: File) {
     const text = await file.text();
-    const res = parseAndValidateWorkspaceJson(text);
+    const res = parseImportJson(text, activeBrandKit.id);
     if (!res.ok) {
       showToast(res.error, 'error');
       return;
     }
-    setWorkspace(res.state);
-    const nextDeck =
-      res.state.decks.find((d) => d.id === res.state.activeDeckId) ?? res.state.decks[0];
-    setActiveSlideId(nextDeck.slides[0]?.id ?? '');
-    showToast('Đã khôi phục dự án từ tệp JSON.', 'success');
+
+    if (res.kind === 'workspace') {
+      setWorkspace(res.state);
+      const nextDeck =
+        res.state.decks.find((d) => d.id === res.state.activeDeckId) ?? res.state.decks[0];
+      setActiveSlideId(nextDeck.slides[0]?.id ?? '');
+      showToast('Đã khôi phục toàn bộ dự án từ tệp JSON.', 'success');
+      return;
+    }
+
+    if (res.kind === 'deck') {
+      const safeBrandKitId = workspace.brandKits.some((bk) => bk.id === res.deck.brandKitId)
+        ? res.deck.brandKitId
+        : activeBrandKit.id;
+      const importedDeck = { ...res.deck, brandKitId: safeBrandKitId };
+      setWorkspace((prev) => ({
+        ...prev,
+        activeDeckId: importedDeck.id,
+        decks: [...prev.decks, importedDeck],
+      }));
+      setActiveSlideId(importedDeck.slides[0]?.id ?? '');
+      setSelectedSubModuleId(null);
+      showToast(`Đã nhập bộ báo cáo "${importedDeck.title}" (${importedDeck.slides.length} slide).`, 'success');
+      return;
+    }
+
+    // Single slide import -> append into current deck & select for immediate editing
+    updateActiveDeck((deck) => ({
+      ...deck,
+      slides: [...deck.slides, res.slide],
+    }));
+    setActiveSlideId(res.slide.id);
+    setSelectedModuleId(res.slide.modules[0]?.id ?? null);
+    setSelectedSubModuleId(null);
+    showToast(`Đã thêm slide mới "${res.slide.actionTitle || 'Không tiêu đề'}" để chỉnh sửa.`, 'success');
   }
 
   async function handleExportPptx(scope: 'deck' | 'current-slide') {

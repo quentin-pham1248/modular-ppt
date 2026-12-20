@@ -1,5 +1,6 @@
-import type { BrandKit, Deck, Slide, SlideComponent, WorkspaceState } from '../types/deck';
+import type { BrandKit, Deck, Slide, SlideComponent, SubModule, WorkspaceState } from '../types/deck';
 import { createDefaultWorkspace } from './defaults';
+import { createId } from './layoutSwitch';
 import { LAYOUT_MAP } from './layouts';
 
 export const STORAGE_KEY = 'modular_pptx_state_v1';
@@ -234,6 +235,143 @@ export function parseAndValidateWorkspaceJson(
       ...(parsed as unknown as WorkspaceState),
       activeDeckId,
     },
+  };
+}
+
+export type ImportPayloadResult =
+  | { ok: true; kind: 'workspace'; state: WorkspaceState }
+  | { ok: true; kind: 'deck'; deck: Deck }
+  | { ok: true; kind: 'slide'; slide: Slide }
+  | { ok: false; error: string };
+
+function normalizeComponentForImport(raw: Record<string, unknown>): SlideComponent {
+  const withId: Record<string, unknown> = {
+    ...raw,
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : createId('cmp'),
+  };
+  if (withId.type === 'text') {
+    withId.mode = withId.mode === 'paragraph' ? 'paragraph' : 'bullets';
+    withId.content = typeof withId.content === 'string' ? withId.content : '';
+    withId.bullets = Array.isArray(withId.bullets) ? withId.bullets : [];
+  } else if (withId.type === 'image') {
+    withId.fit = withId.fit === 'cover' ? 'cover' : 'contain';
+    withId.dataUrl = typeof withId.dataUrl === 'string' ? withId.dataUrl : '';
+  } else if (withId.type === 'chart') {
+    withId.showLegend = typeof withId.showLegend === 'boolean' ? withId.showLegend : true;
+    withId.showValues = typeof withId.showValues === 'boolean' ? withId.showValues : true;
+  } else if (withId.type === 'big-icon') {
+    withId.showCaption = typeof withId.showCaption === 'boolean' ? withId.showCaption : true;
+    withId.caption = typeof withId.caption === 'string' ? withId.caption : '';
+  }
+  return withId as unknown as SlideComponent;
+}
+
+function normalizeSubModuleForImport(raw: Record<string, unknown>): SubModule {
+  const comps = Array.isArray(raw.components)
+    ? raw.components.map((c) => normalizeComponentForImport((isObject(c) ? c : {}) as Record<string, unknown>))
+    : [];
+  const subModules = Array.isArray(raw.subModules)
+    ? raw.subModules.map((sm) => normalizeSubModuleForImport((isObject(sm) ? sm : {}) as Record<string, unknown>))
+    : undefined;
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : createId('sub'),
+    title: typeof raw.title === 'string' ? raw.title : '',
+    showTitle: typeof raw.showTitle === 'boolean' ? raw.showTitle : undefined,
+    style: raw.style === 'tinted' || raw.style === 'minimal' ? raw.style : 'card',
+    weight: typeof raw.weight === 'number' && Number.isFinite(raw.weight) && raw.weight > 0 ? raw.weight : 1,
+    components: comps,
+    ...(subModules ? { subModules, subDirection: raw.subDirection === 'horizontal' ? 'horizontal' : 'vertical' } : {}),
+  };
+}
+
+function normalizeSlideForImport(raw: Record<string, unknown>): Slide {
+  const modules = Array.isArray(raw.modules)
+    ? raw.modules.map((m) => {
+        const mod = (isObject(m) ? m : {}) as Record<string, unknown>;
+        const norm = normalizeSubModuleForImport(mod);
+        return {
+          id: typeof mod.id === 'string' && mod.id.trim() ? mod.id : createId('mod'),
+          title: norm.title,
+          showTitle: norm.showTitle,
+          style: norm.style,
+          components: norm.components,
+          ...(norm.subModules ? { subModules: norm.subModules, subDirection: norm.subDirection } : {}),
+        };
+      })
+    : [];
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : createId('slide'),
+    kicker: typeof raw.kicker === 'string' ? raw.kicker : '',
+    actionTitle: typeof raw.actionTitle === 'string' ? raw.actionTitle : '',
+    subtitle: typeof raw.subtitle === 'string' ? raw.subtitle : '',
+    layoutId: raw.layoutId as Slide['layoutId'],
+    source: typeof raw.source === 'string' ? raw.source : '',
+    ...(Array.isArray(raw.moduleWeights) ? { moduleWeights: raw.moduleWeights as number[] } : {}),
+    modules,
+  };
+}
+
+/**
+ * Smart importer supporting three JSON payloads produced by either this app or a coding agent:
+ * 1) Full `WorkspaceState` (`schemaVersion: 1`, `brandKits`, `decks`)
+ * 2) Single `Deck` (`title`, `slides`)
+ * 3) Single `Slide` (`layoutId`, `modules`)
+ */
+export function parseImportJson(raw: string, fallbackBrandKitId: string): ImportPayloadResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: 'Tệp không phải định dạng JSON hợp lệ.' };
+  }
+
+  if (!isObject(parsed)) {
+    return { ok: false, error: 'Cấu trúc tệp JSON phải là một đối tượng.' };
+  }
+
+  // Case 1: Full WorkspaceState
+  if ('schemaVersion' in parsed || 'brandKits' in parsed || 'decks' in parsed) {
+    const res = parseAndValidateWorkspaceJson(raw);
+    if (!res.ok) return res;
+    return { ok: true, kind: 'workspace', state: res.state };
+  }
+
+  // Case 2: Single Deck (e.g., generated by coding agent)
+  if (Array.isArray(parsed.slides)) {
+    if (parsed.slides.length === 0) {
+      return { ok: false, error: 'Bộ báo cáo (deck) nhập vào phải có ít nhất 1 slide.' };
+    }
+    const normalizedSlides = parsed.slides.map((s) =>
+      normalizeSlideForImport((isObject(s) ? s : {}) as Record<string, unknown>)
+    );
+    for (let i = 0; i < normalizedSlides.length; i++) {
+      const err = validateSlide(normalizedSlides[i], i);
+      if (err) return { ok: false, error: err };
+    }
+    const deck: Deck = {
+      id: typeof parsed.id === 'string' && parsed.id.trim() ? parsed.id : createId('deck'),
+      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : 'Báo cáo nhập từ JSON',
+      brandKitId:
+        typeof parsed.brandKitId === 'string' && parsed.brandKitId.trim()
+          ? parsed.brandKitId
+          : fallbackBrandKitId,
+      slides: normalizedSlides,
+      updatedAt: new Date().toISOString(),
+    };
+    return { ok: true, kind: 'deck', deck };
+  }
+
+  // Case 3: Single Slide (e.g., generated by coding agent)
+  if (typeof parsed.layoutId === 'string' && Array.isArray(parsed.modules)) {
+    const slide = normalizeSlideForImport(parsed);
+    const err = validateSlide(slide, 0);
+    if (err) return { ok: false, error: err };
+    return { ok: true, kind: 'slide', slide };
+  }
+
+  return {
+    ok: false,
+    error: 'Không nhận diện được cấu trúc JSON (cần Workspace, Deck có "slides", hoặc Slide có "layoutId" và "modules").',
   };
 }
 

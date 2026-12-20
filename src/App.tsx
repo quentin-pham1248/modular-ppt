@@ -1,0 +1,364 @@
+import { arrayMove } from '@dnd-kit/sortable';
+import { useEffect, useState } from 'react';
+import type { BrandKit, LayoutId, Module, Slide, WorkspaceState } from './types/deck';
+import {
+  loadWorkspaceState,
+  parseAndValidateWorkspaceJson,
+  saveWorkspaceState,
+  serializeWorkspaceJson,
+} from './core/storage';
+import {
+  applyLayoutSwitch,
+  cloneSubModuleTree,
+  createEmptyModule,
+  createId,
+  updateNodeById,
+} from './core/layoutSwitch';
+import { exportDeckToPptx } from './core/pptxExporter';
+import { TopBar } from './components/TopBar';
+import { SlideSidebar } from './components/SlideSidebar';
+import { SlideCanvas } from './components/SlideCanvas';
+import { InspectorPanel } from './components/InspectorPanel';
+import { BrandKitModal } from './components/BrandKitModal';
+
+interface ToastMessage {
+  id: number;
+  type: 'info' | 'success' | 'error';
+  text: string;
+}
+
+export default function App() {
+  const [workspace, setWorkspace] = useState<WorkspaceState>(() => loadWorkspaceState());
+  const activeDeck =
+    workspace.decks.find((d) => d.id === workspace.activeDeckId) ?? workspace.decks[0];
+  const activeBrandKit: BrandKit =
+    workspace.brandKits.find((b) => b.id === activeDeck.brandKitId) ?? workspace.brandKits[0];
+
+  const [activeSlideId, setActiveSlideId] = useState<string>(activeDeck.slides[0]?.id ?? '');
+  const activeSlideIndex = Math.max(
+    0,
+    activeDeck.slides.findIndex((s) => s.id === activeSlideId)
+  );
+  const activeSlide = activeDeck.slides[activeSlideIndex] ?? activeDeck.slides[0];
+
+  const [selectedModuleId, setSelectedModuleId] = useState<string | null>(
+    activeSlide?.modules[0]?.id ?? null
+  );
+  const [selectedSubModuleId, setSelectedSubModuleId] = useState<string | null>(null);
+  const [showBrandKitModal, setShowBrandKitModal] = useState(false);
+  const [showLeftPanel, setShowLeftPanel] = useState(true);
+  const [showRightPanel, setShowRightPanel] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  function showToast(text: string, type: ToastMessage['type'] = 'info') {
+    const id = Date.now();
+    setToast({ id, type, text });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.id === id ? null : prev));
+    }, 3500);
+  }
+
+  // Keep selected module synced when changing slides
+  useEffect(() => {
+    if (!activeSlide) return;
+    if (!activeSlide.modules.some((m) => m.id === selectedModuleId)) {
+      setSelectedModuleId(activeSlide.modules[0]?.id ?? null);
+    }
+  }, [activeSlide, selectedModuleId]);
+
+  // Debounced auto-save to browser localStorage
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const res = saveWorkspaceState(workspace);
+      if (!res.ok && res.reason === 'quota') {
+        showToast(
+          'Bộ nhớ trình duyệt sắp đầy. Hãy giảm kích thước ảnh hoặc nhấn "Lưu JSON" để sao lưu.',
+          'error'
+        );
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [workspace]);
+
+  function updateActiveDeck(updater: (deck: typeof activeDeck) => typeof activeDeck) {
+    setWorkspace((prev) => ({
+      ...prev,
+      decks: prev.decks.map((d) =>
+        d.id === activeDeck.id
+          ? { ...updater(d), updatedAt: new Date().toISOString() }
+          : d
+      ),
+    }));
+  }
+
+  function updateActiveSlide(patch: Partial<Slide>) {
+    updateActiveDeck((deck) => ({
+      ...deck,
+      slides: deck.slides.map((s) => (s.id === activeSlide.id ? { ...s, ...patch } : s)),
+    }));
+  }
+
+  function handleUpdateModule(moduleId: string, patch: Partial<Module>) {
+    updateActiveDeck((deck) => ({
+      ...deck,
+      slides: deck.slides.map((s) =>
+        s.id === activeSlide.id
+          ? {
+              ...s,
+              modules: s.modules.map((m) => (m.id === moduleId ? { ...m, ...patch } : m)),
+            }
+          : s
+      ),
+    }));
+  }
+
+  function handleSwitchLayout(targetLayoutId: LayoutId) {
+    updateActiveDeck((deck) => ({
+      ...deck,
+      slides: deck.slides.map((s) =>
+        s.id === activeSlide.id ? applyLayoutSwitch(s, targetLayoutId) : s
+      ),
+    }));
+  }
+
+  function handleReorderModules(activeId: string, overId: string) {
+    const oldIndex = activeSlide.modules.findIndex((m) => m.id === activeId);
+    const newIndex = activeSlide.modules.findIndex((m) => m.id === overId);
+    if (oldIndex < 0 || newIndex < 0) return;
+    updateActiveSlide({ modules: arrayMove(activeSlide.modules, oldIndex, newIndex) });
+  }
+
+  function handleReorderSubModules(
+    moduleId: string,
+    parentId: string,
+    activeId: string,
+    overId: string
+  ) {
+    updateActiveDeck((deck) => ({
+      ...deck,
+      slides: deck.slides.map((s) =>
+        s.id === activeSlide.id
+          ? {
+              ...s,
+              modules: s.modules.map((m) => {
+                if (m.id !== moduleId) return m;
+                return updateNodeById(m, parentId, (parent) => {
+                  const list = parent.subModules ?? [];
+                  const oldIndex = list.findIndex((sm) => sm.id === activeId);
+                  const newIndex = list.findIndex((sm) => sm.id === overId);
+                  if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return parent;
+                  return {
+                    ...parent,
+                    subModules: arrayMove(list, oldIndex, newIndex),
+                  };
+                });
+              }),
+            }
+          : s
+      ),
+    }));
+  }
+
+  function handleAddSlide() {
+    const newSlide: Slide = {
+      id: createId('slide'),
+      kicker: 'MỤC MỚI',
+      actionTitle: 'Tiêu đề hành động tóm tắt đại ý của slide',
+      subtitle: '',
+      layoutId: 'three-columns',
+      source: '',
+      modules: [createEmptyModule(0), createEmptyModule(1), createEmptyModule(2)],
+    };
+    updateActiveDeck((deck) => ({ ...deck, slides: [...deck.slides, newSlide] }));
+    setActiveSlideId(newSlide.id);
+    setSelectedModuleId(newSlide.modules[0].id);
+  }
+
+  function handleDuplicateSlide(slideId: string) {
+    const source = activeDeck.slides.find((s) => s.id === slideId);
+    if (!source) return;
+    const copy: Slide = {
+      ...structuredClone(source),
+      id: createId('slide'),
+      modules: source.modules.map((m) => ({
+        ...structuredClone(m),
+        id: createId('mod'),
+        components: m.components.map((c) => ({ ...structuredClone(c), id: createId('cmp') })),
+        subModules: m.subModules?.map((sm) => cloneSubModuleTree(sm)),
+      })),
+    };
+    const idx = activeDeck.slides.findIndex((s) => s.id === slideId);
+    const nextSlides = [...activeDeck.slides];
+    nextSlides.splice(idx + 1, 0, copy);
+    updateActiveDeck((deck) => ({ ...deck, slides: nextSlides }));
+    setActiveSlideId(copy.id);
+    showToast('Đã nhân bản slide.', 'success');
+  }
+
+  function handleDeleteSlide(slideId: string) {
+    if (activeDeck.slides.length <= 1) return;
+    const idx = activeDeck.slides.findIndex((s) => s.id === slideId);
+    const nextSlides = activeDeck.slides.filter((s) => s.id !== slideId);
+    updateActiveDeck((deck) => ({ ...deck, slides: nextSlides }));
+    if (activeSlideId === slideId) {
+      setActiveSlideId(nextSlides[Math.max(0, idx - 1)].id);
+    }
+  }
+
+  function handleReorderSlides(activeId: string, overId: string) {
+    const oldIndex = activeDeck.slides.findIndex((s) => s.id === activeId);
+    const newIndex = activeDeck.slides.findIndex((s) => s.id === overId);
+    if (oldIndex < 0 || newIndex < 0) return;
+    updateActiveDeck((deck) => ({
+      ...deck,
+      slides: arrayMove(deck.slides, oldIndex, newIndex),
+    }));
+  }
+
+  function handleExportJson() {
+    const json = serializeWorkspaceJson(workspace);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `modular-deck-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã sao lưu dự án ra tệp JSON.', 'success');
+  }
+
+  async function handleImportJson(file: File) {
+    const text = await file.text();
+    const res = parseAndValidateWorkspaceJson(text);
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    setWorkspace(res.state);
+    const nextDeck =
+      res.state.decks.find((d) => d.id === res.state.activeDeckId) ?? res.state.decks[0];
+    setActiveSlideId(nextDeck.slides[0]?.id ?? '');
+    showToast('Đã khôi phục dự án từ tệp JSON.', 'success');
+  }
+
+  async function handleExportPptx(scope: 'deck' | 'current-slide') {
+    setIsExporting(true);
+    try {
+      const res = await exportDeckToPptx(activeDeck, activeBrandKit, {
+        scope,
+        activeSlideId: activeSlide.id,
+      });
+      showToast(`Đã xuất "${res.fileName}" (${res.slideCount} slide native).`, 'success');
+    } catch {
+      showToast('Không thể xuất tệp PowerPoint. Vui lòng kiểm tra lại dữ liệu slide.', 'error');
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-slate-100">
+      <TopBar
+        deckTitle={activeDeck.title}
+        brandKits={workspace.brandKits}
+        activeBrandKitId={activeBrandKit.id}
+        isExporting={isExporting}
+        showLeftPanel={showLeftPanel}
+        showRightPanel={showRightPanel}
+        onToggleLeftPanel={() => setShowLeftPanel((v) => !v)}
+        onToggleRightPanel={() => setShowRightPanel((v) => !v)}
+        onChangeDeckTitle={(title) => updateActiveDeck((d) => ({ ...d, title }))}
+        onChangeBrandKit={(brandKitId) => {
+          updateActiveDeck((d) => ({ ...d, brandKitId }));
+          showToast('Đã áp dụng Brand Kit mới cho toàn bộ báo cáo.', 'info');
+        }}
+        onOpenBrandKitModal={() => setShowBrandKitModal(true)}
+        onExportJson={handleExportJson}
+        onImportJson={handleImportJson}
+        onExportPptx={handleExportPptx}
+      />
+
+      <main className="flex min-h-0 flex-1 overflow-hidden">
+        {showLeftPanel && (
+          <SlideSidebar
+            slides={activeDeck.slides}
+            activeSlideId={activeSlide.id}
+            brandKit={activeBrandKit}
+            onSelectSlide={setActiveSlideId}
+            onAddSlide={handleAddSlide}
+            onDuplicateSlide={handleDuplicateSlide}
+            onDeleteSlide={handleDeleteSlide}
+            onReorderSlides={handleReorderSlides}
+          />
+        )}
+
+        <section className="flex min-w-0 flex-1 items-center justify-center overflow-auto bg-slate-200/70">
+          <SlideCanvas
+            slide={activeSlide}
+            pageNumber={activeSlideIndex + 1}
+            totalPages={activeDeck.slides.length}
+            brandKit={activeBrandKit}
+            selectedModuleId={selectedModuleId}
+            selectedSubModuleId={selectedSubModuleId}
+            onSelectModule={setSelectedModuleId}
+            onSelectSubModule={setSelectedSubModuleId}
+            onReorderModules={handleReorderModules}
+            onReorderSubModules={handleReorderSubModules}
+          />
+        </section>
+
+        {showRightPanel && (
+          <InspectorPanel
+            slide={activeSlide}
+            selectedModuleId={selectedModuleId}
+            selectedSubModuleId={selectedSubModuleId}
+            onSelectModule={setSelectedModuleId}
+            onSelectSubModule={setSelectedSubModuleId}
+            onUpdateSlide={updateActiveSlide}
+            onSwitchLayout={handleSwitchLayout}
+            onUpdateModule={handleUpdateModule}
+            onError={(msg) => showToast(msg, 'error')}
+          />
+        )}
+      </main>
+
+      {showBrandKitModal && (
+        <BrandKitModal
+          brandKits={workspace.brandKits}
+          activeBrandKitId={activeBrandKit.id}
+          onClose={() => setShowBrandKitModal(false)}
+          onSaveBrandKits={(nextKits, nextActiveId) => {
+            setWorkspace((prev) => ({
+              ...prev,
+              brandKits: nextKits,
+              decks: prev.decks.map((d) =>
+                d.id === activeDeck.id
+                  ? { ...d, brandKitId: nextActiveId }
+                  : nextKits.some((bk) => bk.id === d.brandKitId)
+                    ? d
+                    : { ...d, brandKitId: nextKits[0].id }
+              ),
+            }));
+            showToast('Đã lưu và áp dụng Brand Kit.', 'success');
+          }}
+          onError={(msg) => showToast(msg, 'error')}
+        />
+      )}
+
+      {toast && (
+        <div
+          className={`fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2 text-xs font-medium shadow-lg ${
+            toast.type === 'error'
+              ? 'bg-red-600 text-white'
+              : toast.type === 'success'
+                ? 'bg-emerald-700 text-white'
+                : 'bg-slate-900 text-white'
+          }`}
+        >
+          {toast.text}
+        </div>
+      )}
+    </div>
+  );
+}

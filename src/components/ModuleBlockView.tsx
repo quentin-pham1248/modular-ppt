@@ -18,12 +18,12 @@ import type {
   BrandKit,
   CalloutComponent,
   ChartComponent,
+  DiagramComponent,
   DividerComponent,
   IconLabelComponent,
   ImageComponent,
   KeyValueComponent,
   KpiComponent,
-  MiniStepsComponent,
   Module,
   ProgressBarComponent,
   SlideComponent,
@@ -34,6 +34,7 @@ import type {
   TimelineComponent,
 } from '../types/deck';
 import { getBusinessIcon } from '../core/icons';
+import { normalizeColumnWeights } from '../core/layouts';
 import type { DensityWarning } from '../core/densityCheck';
 import {
   AlertTriangle,
@@ -510,12 +511,22 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
         return a === 'center' ? 'text-center' : a === 'right' ? 'text-right' : 'text-left';
       };
       const highlightBg = `${brandKit.colors.accent}22`;
+      const hasCustomWidths = Boolean(tbl.columnWeights && tbl.columnWeights.length > 0);
+      const colWeights = normalizeColumnWeights(tbl.headers.length, tbl.columnWeights);
+      const totalColWeight = colWeights.reduce((sum, w) => sum + w, 0);
       return (
         <div
           className="overflow-hidden rounded border"
           style={{ borderColor: brandKit.colors.border }}
         >
-          <table className="w-full border-collapse text-[9px]">
+          <table className={`w-full border-collapse text-[9px] ${hasCustomWidths ? 'table-fixed' : ''}`}>
+            {hasCustomWidths && (
+              <colgroup>
+                {colWeights.map((w, ci) => (
+                  <col key={ci} style={{ width: `${(w / totalColWeight) * 100}%` }} />
+                ))}
+              </colgroup>
+            )}
             <thead>
               <tr className="text-[10px]" style={{ backgroundColor: brandKit.colors.primary, color: '#FFFFFF' }}>
                 {tbl.headers.map((h, i) => {
@@ -900,6 +911,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
     case 'timeline': {
       const tl = cmp as TimelineComponent;
       const items = tl.items;
+      const showDate = tl.showDate !== false;
       if (items.length === 0) return null;
       const dotColor = (status?: TimelineComponent['items'][number]['status']) =>
         status === 'done'
@@ -924,12 +936,14 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   style={{ backgroundColor: dotColor(item.status) }}
                 />
                 <div className="flex items-baseline gap-1.5">
-                  <span
-                    className="shrink-0 text-[10px] font-bold uppercase"
-                    style={{ color: dotColor(item.status), fontFamily: brandKit.fonts.heading }}
-                  >
-                    {item.date}
-                  </span>
+                  {showDate && item.date && (
+                    <span
+                      className="shrink-0 text-[10px] font-bold uppercase"
+                      style={{ color: dotColor(item.status), fontFamily: brandKit.fonts.heading }}
+                    >
+                      {item.date}
+                    </span>
+                  )}
                   <span
                     className="truncate text-[10px] font-bold leading-tight"
                     style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
@@ -952,19 +966,21 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
         <div className="relative w-full py-1">
           {items.length > 1 && (
             <div
-              className="absolute left-4 right-4 top-[22px] h-[2px]"
+              className={`absolute left-4 right-4 h-[2px] ${showDate ? 'top-[22px]' : 'top-[9px]'}`}
               style={{ backgroundColor: brandKit.colors.border }}
             />
           )}
           <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
             {items.map((item, i) => (
               <div key={i} className="relative flex flex-col items-center text-center">
-                <span
-                  className="mb-1 text-[10px] font-bold uppercase leading-none"
-                  style={{ color: dotColor(item.status), fontFamily: brandKit.fonts.heading }}
-                >
-                  {item.date}
-                </span>
+                {showDate && (
+                  <span
+                    className="mb-1 text-[10px] font-bold uppercase leading-none"
+                    style={{ color: dotColor(item.status), fontFamily: brandKit.fonts.heading }}
+                  >
+                    {item.date}
+                  </span>
+                )}
                 <span
                   className="relative z-10 h-3 w-3 rounded-full border-2 border-white shadow-2xs"
                   style={{ backgroundColor: dotColor(item.status) }}
@@ -991,6 +1007,8 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
       const kv = cmp as KeyValueComponent;
       if (kv.items.length === 0) return null;
       const valColCount = Math.max(1, kv.items[0]?.values.length ?? 1);
+      const defaultKvWeights = [1.4, ...Array.from({ length: valColCount }, () => 1)];
+      const colWeights = normalizeColumnWeights(valColCount + 1, kv.columnWeights, defaultKvWeights);
       return (
         <div className="w-full divide-y" style={{ borderColor: brandKit.colors.border }}>
           {kv.items.map((row, ri) => (
@@ -999,7 +1017,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
               className="grid items-baseline gap-2 py-1 text-[9px]"
               style={{
                 borderColor: brandKit.colors.border,
-                gridTemplateColumns: `minmax(0, 1.4fr) repeat(${valColCount}, minmax(0, 1fr))`,
+                gridTemplateColumns: colWeights.map((w) => `minmax(0, ${w}fr)`).join(' '),
               }}
             >
               <span
@@ -1023,84 +1041,171 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
       );
     }
 
-    case 'mini-steps': {
-      const ms = cmp as MiniStepsComponent;
-      const items = ms.items;
-      if (items.length === 0) return null;
-      if ((ms.direction ?? 'horizontal') === 'vertical') {
+    case 'diagram': {
+      const dg = cmp as DiagramComponent;
+      const palette = [
+        brandKit.colors.primary,
+        brandKit.colors.accent,
+        brandKit.colors.secondary,
+      ];
+      const pick = (i: number) => palette[i % palette.length];
+      const isHierarchy = dg.diagramType === 'hierarchy';
+      const n = Math.max(
+        isHierarchy ? 2 : 3,
+        Math.min(isHierarchy ? 5 : 6, dg.count ?? (isHierarchy ? 3 : 4))
+      );
+
+      if (dg.diagramType === 'list') {
+        const gap = 12;
+        const barH = (200 - gap * (n - 1)) / n;
         return (
-          <div className="relative space-y-2 py-0.5 pl-6">
-            {items.length > 1 && (
-              <div
-                className="absolute bottom-3 left-[9px] top-3 w-[1.5px]"
-                style={{ backgroundColor: brandKit.colors.border }}
-              />
-            )}
-            {items.map((step, i) => (
-              <div key={i} className="relative">
-                <span
-                  className="absolute -left-6 top-0.5 flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold text-white"
-                  style={{
-                    backgroundColor: i % 2 === 0 ? brandKit.colors.primary : brandKit.colors.accent,
-                    fontFamily: brandKit.fonts.heading,
-                  }}
-                >
-                  {i + 1}
-                </span>
-                <div
-                  className="text-[10px] font-bold leading-tight"
-                  style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
-                >
-                  {step.title}
-                </div>
-                {step.description && (
-                  <div className="mt-0.5 text-[9px] leading-snug" style={{ color: brandKit.colors.mutedText }}>
-                    {step.description}
-                  </div>
-                )}
-              </div>
-            ))}
+          <div className="flex h-full min-h-[70px] w-full items-center justify-center">
+            <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+              {Array.from({ length: n }).map((_, i) => {
+                const y = 10 + i * (barH + gap);
+                return (
+                  <g key={i}>
+                    <rect
+                      x="12"
+                      y={y}
+                      width="376"
+                      height={barH}
+                      rx="8"
+                      fill={brandKit.colors.surface}
+                      stroke={brandKit.colors.border}
+                      strokeWidth="1.5"
+                    />
+                    <rect x="12" y={y} width="26" height={barH} rx="6" fill={pick(i)} />
+                  </g>
+                );
+              })}
+            </svg>
           </div>
         );
       }
 
-      return (
-        <div className="relative py-1">
-          {items.length > 1 && (
-            <div
-              className="absolute left-6 right-6 top-[13px] h-[1.5px]"
-              style={{ backgroundColor: brandKit.colors.border }}
-            />
-          )}
-          <div
-            className="grid gap-1.5"
-            style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-          >
-            {items.map((step, i) => (
-              <div key={i} className="relative flex flex-col items-center text-center">
-                <span
-                  className="z-10 flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold text-white ring-2 ring-white"
-                  style={{
-                    backgroundColor: i % 2 === 0 ? brandKit.colors.primary : brandKit.colors.accent,
-                    fontFamily: brandKit.fonts.heading,
-                  }}
-                >
-                  {i + 1}
-                </span>
-                <div
-                  className="mt-1 line-clamp-1 text-[10px] font-bold leading-tight"
-                  style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
-                >
-                  {step.title}
-                </div>
-                {step.description && (
-                  <div className="mt-0.5 line-clamp-2 text-[9px] leading-tight" style={{ color: brandKit.colors.mutedText }}>
-                    {step.description}
-                  </div>
-                )}
-              </div>
-            ))}
+      if (dg.diagramType === 'process') {
+        const gap = 8;
+        const totalW = 384;
+        const stepW = (totalW - gap * (n - 1)) / n;
+        const tip = Math.min(22, stepW * 0.28);
+        return (
+          <div className="flex h-full min-h-[70px] w-full items-center justify-center">
+            <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+              {Array.from({ length: n }).map((_, i) => {
+                const x = 8 + i * (stepW + gap);
+                const points =
+                  i === 0
+                    ? `${x},18 ${x + stepW - tip},18 ${x + stepW},70 ${x + stepW - tip},122 ${x},122`
+                    : `${x},18 ${x + stepW - tip},18 ${x + stepW},70 ${x + stepW - tip},122 ${x},122 ${x + tip},70`;
+                return <polygon key={i} points={points} fill={pick(i)} opacity={0.92} />;
+              })}
+            </svg>
           </div>
+        );
+      }
+
+      if (dg.diagramType === 'cycle') {
+        const cx = 120;
+        const cy = 120;
+        const ringR = 76;
+        const nodeR = Math.max(18, Math.min(28, 128 / n));
+        return (
+          <div className="flex h-full min-h-[80px] w-full items-center justify-center">
+            <svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+              <circle
+                cx={cx}
+                cy={cy}
+                r={ringR}
+                fill="none"
+                stroke={brandKit.colors.border}
+                strokeWidth="4"
+              />
+              {Array.from({ length: n }).map((_, i) => {
+                const a1 = (i * 2 * Math.PI) / n - Math.PI / 2;
+                const a2 = ((i + 0.5) * 2 * Math.PI) / n - Math.PI / 2;
+                const ax = cx + ringR * Math.cos(a2);
+                const ay = cy + ringR * Math.sin(a2);
+                const deg = (a2 * 180) / Math.PI + 90;
+                const nx = cx + ringR * Math.cos(a1);
+                const ny = cy + ringR * Math.sin(a1);
+                return (
+                  <g key={i}>
+                    <g transform={`translate(${ax},${ay}) rotate(${deg})`}>
+                      <polygon points="-5,-5 6,0 -5,5" fill={brandKit.colors.accent} />
+                    </g>
+                    <circle
+                      cx={nx}
+                      cy={ny}
+                      r={nodeR}
+                      fill={pick(i)}
+                      stroke={brandKit.colors.background}
+                      strokeWidth="3"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        );
+      }
+
+      if (dg.diagramType === 'hierarchy') {
+        const gap = 14;
+        const childW = (372 - gap * (n - 1)) / n;
+        const rootW = Math.min(130, Math.max(96, childW * 1.15));
+        const rootX = (400 - rootW) / 2;
+        const firstCenterX = 14 + childW / 2;
+        const lastCenterX = 14 + (n - 1) * (childW + gap) + childW / 2;
+        return (
+          <div className="flex h-full min-h-[80px] w-full items-center justify-center">
+            <svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+              <line x1="200" y1="68" x2="200" y2="108" stroke={brandKit.colors.border} strokeWidth="3" />
+              <line x1={firstCenterX} y1="108" x2={lastCenterX} y2="108" stroke={brandKit.colors.border} strokeWidth="3" />
+              <rect x={rootX} y="16" width={rootW} height="52" rx="8" fill={brandKit.colors.primary} />
+              {Array.from({ length: n }).map((_, i) => {
+                const cx = 14 + i * (childW + gap) + childW / 2;
+                return (
+                  <g key={i}>
+                    <line x1={cx} y1="108" x2={cx} y2="136" stroke={brandKit.colors.border} strokeWidth="3" />
+                    <rect
+                      x={14 + i * (childW + gap)}
+                      y="136"
+                      width={childW}
+                      height="56"
+                      rx="8"
+                      fill={pick(i + 1)}
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        );
+      }
+
+      // Pyramid
+      const topY = 12;
+      const botY = 208;
+      const totalH = botY - topY;
+      const gap = 5;
+      const layerH = (totalH - gap * (n - 1)) / n;
+      const halfMax = 182;
+      return (
+        <div className="flex h-full min-h-[80px] w-full items-center justify-center">
+          <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+            {Array.from({ length: n }).map((_, i) => {
+              const y1 = topY + i * (layerH + gap);
+              const y2 = y1 + layerH;
+              const topHalf = ((i / n) * halfMax);
+              const botHalf = (((i + 1) / n) * halfMax);
+              const points =
+                i === 0
+                  ? `200,${y1} ${200 + botHalf},${y2} ${200 - botHalf},${y2}`
+                  : `${200 - topHalf},${y1} ${200 + topHalf},${y1} ${200 + botHalf},${y2} ${200 - botHalf},${y2}`;
+              return <polygon key={i} points={points} fill={pick(i)} />;
+            })}
+          </svg>
         </div>
       );
     }
@@ -1311,6 +1416,7 @@ function SubModuleNode({
                 } ${
                   cmp.type === 'image' ||
                   cmp.type === 'chart' ||
+                  cmp.type === 'diagram' ||
                   (cmp.type === 'divider' && cmp.direction === 'vertical')
                     ? 'flex min-h-0 w-full flex-1 flex-col'
                     : cmp.type === 'big-icon' && sub.contentAlign && sub.contentAlign !== 'left'
@@ -1508,6 +1614,7 @@ export function ModuleBlockView({
                 } ${
                   cmp.type === 'image' ||
                   cmp.type === 'chart' ||
+                  cmp.type === 'diagram' ||
                   (cmp.type === 'divider' && cmp.direction === 'vertical')
                     ? 'flex min-h-0 w-full flex-1 flex-col'
                     : cmp.type === 'big-icon' && module.contentAlign && module.contentAlign !== 'left'

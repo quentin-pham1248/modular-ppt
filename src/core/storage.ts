@@ -69,8 +69,7 @@ function validateComponent(c: unknown, slideIdx: number, modIdx: number): string
       return null;
     case 'divider':
       return null;
-    case 'mini-steps':
-      if (!Array.isArray(c.items)) return 'Dữ liệu quy trình mini không hợp lệ.';
+    case 'diagram':
       return null;
     case 'spacer':
       return null;
@@ -275,6 +274,24 @@ function normalizeComponentForImport(raw: Record<string, unknown>): SlideCompone
   } else if (withId.type === 'big-icon') {
     withId.showCaption = typeof withId.showCaption === 'boolean' ? withId.showCaption : true;
     withId.caption = typeof withId.caption === 'string' ? withId.caption : '';
+  } else if (withId.type === 'mini-steps') {
+    // Migrate legacy mini-steps into timeline (keeping structure, hiding top date row by default)
+    const rawItems = Array.isArray(withId.items) ? withId.items : [];
+    return {
+      id: String(withId.id),
+      type: 'timeline',
+      direction: withId.direction === 'vertical' ? 'vertical' : 'horizontal',
+      showDate: false,
+      items: rawItems.map((it, idx) => {
+        const obj = (isObject(it) ? it : {}) as Record<string, unknown>;
+        return {
+          date: `Step ${idx + 1}`,
+          title: typeof obj.title === 'string' ? obj.title : '',
+          description: typeof obj.description === 'string' ? obj.description : '',
+          status: idx === 0 ? 'done' : idx === 1 ? 'in-progress' : 'upcoming',
+        };
+      }),
+    };
   }
   return withId as unknown as SlideComponent;
 }
@@ -388,6 +405,44 @@ export function parseImportJson(raw: string, fallbackBrandKitId: string): Import
   };
 }
 
+function migrateLegacyMiniStepsInJson(raw: string): string {
+  if (!raw.includes('"mini-steps"')) return raw;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const visitNode = (node: Record<string, unknown>) => {
+      if (Array.isArray(node.components)) {
+        node.components = node.components.map((c) => {
+          if (isObject(c) && c.type === 'mini-steps') {
+            return normalizeComponentForImport(c);
+          }
+          return c;
+        });
+      }
+      if (Array.isArray(node.subModules)) {
+        node.subModules.forEach((sm) => {
+          if (isObject(sm)) visitNode(sm);
+        });
+      }
+    };
+    if (Array.isArray(parsed.decks)) {
+      parsed.decks.forEach((d) => {
+        if (isObject(d) && Array.isArray(d.slides)) {
+          d.slides.forEach((s) => {
+            if (isObject(s) && Array.isArray(s.modules)) {
+              s.modules.forEach((m) => {
+                if (isObject(m)) visitNode(m);
+              });
+            }
+          });
+        }
+      });
+    }
+    return JSON.stringify(parsed);
+  } catch {
+    return raw;
+  }
+}
+
 export function loadWorkspaceState(): WorkspaceState {
   if (typeof window === 'undefined' || !window.localStorage) {
     return createDefaultWorkspace();
@@ -395,9 +450,9 @@ export function loadWorkspaceState(): WorkspaceState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createDefaultWorkspace();
-    // Migrate removed 'timeline-4' layout seamlessly to 'four-columns'
+    // Migrate removed 'timeline-4' layout to 'four-columns' and 'mini-steps' component to 'timeline'
     const migrated = raw.replace(/"timeline-4"/g, '"four-columns"');
-    const res = parseAndValidateWorkspaceJson(migrated);
+    const res = parseAndValidateWorkspaceJson(migrateLegacyMiniStepsInJson(migrated));
     return res.ok ? res.state : createDefaultWorkspace();
   } catch {
     return createDefaultWorkspace();

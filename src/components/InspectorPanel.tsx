@@ -18,7 +18,6 @@ import {
   Image as ImageIcon,
   Layers,
   List,
-  ListOrdered,
   Merge,
   MessageSquareQuote,
   Minus,
@@ -30,6 +29,7 @@ import {
   Table2,
   Tag,
   Trash2,
+  Workflow,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type {
@@ -68,12 +68,12 @@ const COMPONENT_CATALOG: { type: ComponentType; label: string; Icon: typeof Alig
   { type: 'big-icon', label: 'Big Icon', Icon: Star },
   { type: 'callout', label: 'Callout', Icon: MessageSquareQuote },
   { type: 'chart', label: 'Chart', Icon: BarChart3 },
+  { type: 'diagram', label: 'Diagram', Icon: Workflow },
   { type: 'divider', label: 'Divider', Icon: Minus },
   { type: 'icon-label', label: 'Icon + Label', Icon: Sparkles },
   { type: 'image', label: 'Image', Icon: ImageIcon },
   { type: 'key-value', label: 'Key-Value', Icon: List },
   { type: 'kpi', label: 'KPI Card', Icon: Hash },
-  { type: 'mini-steps', label: 'Mini Steps', Icon: ListOrdered },
   { type: 'progress-bar', label: 'Progress Bar', Icon: SlidersHorizontal },
   { type: 'spacer', label: 'Spacer', Icon: ArrowUpDown },
   { type: 'table', label: 'Table', Icon: Table2 },
@@ -186,16 +186,12 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         label: 'NEXT STEPS',
         align: 'left',
       };
-    case 'mini-steps':
+    case 'diagram':
       return {
         id,
-        type: 'mini-steps',
-        direction: 'horizontal',
-        items: [
-          { title: 'Assess', description: 'Review current state' },
-          { title: 'Design', description: 'Align plan & KPIs' },
-          { title: 'Execute', description: 'Deliver & measure' },
-        ],
+        type: 'diagram',
+        diagramType: 'process',
+        count: 4,
       };
     case 'spacer':
       return {
@@ -208,6 +204,7 @@ function createDefaultComponent(type: ComponentType): SlideComponent {
         id,
         type: 'timeline',
         direction: 'horizontal',
+        showDate: true,
         items: [
           { date: 'Q1', title: 'Kickoff', description: 'Scope & plan', status: 'done' },
           { date: 'Q2', title: 'Build', description: 'Core delivery', status: 'in-progress' },

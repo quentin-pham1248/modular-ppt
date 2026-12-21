@@ -51,10 +51,8 @@ function estimateComponentHeightIn(component: SlideComponent, widthIn: number): 
       return Math.max(0.36, Math.ceil(component.items.length / 3) * 0.32);
     case 'divider':
       return component.direction === 'vertical' ? 0.6 : component.label?.trim() ? 0.32 : 0.2;
-    case 'mini-steps':
-      return (component.direction ?? 'horizontal') === 'vertical'
-        ? Math.max(0.65, component.items.length * 0.48)
-        : 0.95;
+    case 'diagram':
+      return 1.4;
     case 'spacer': {
       if (
         typeof component.customHeightIn === 'number' &&

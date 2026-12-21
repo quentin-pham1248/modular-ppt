@@ -4,7 +4,9 @@ import {
   BODY_LEFT,
   BODY_RIGHT,
   BODY_TOP,
+  computeColumnWidths,
   LAYOUT_DEFINITIONS,
+  normalizeColumnWeights,
   rectToPercentStyle,
 } from '../src/core/layouts';
 
@@ -59,5 +61,19 @@ describe('layouts', () => {
     expect(style.top).toBe('0%');
     expect(style.width).toBe('100%');
     expect(style.height).toBe('100%');
+  });
+
+  it('normalizes column weights with fallback defaults and ignores invalid values', () => {
+    expect(normalizeColumnWeights(3)).toEqual([1, 1, 1]);
+    expect(normalizeColumnWeights(3, [2, 0, NaN], [1.4, 1, 1])).toEqual([2, 1, 1]);
+    expect(normalizeColumnWeights(3, [2], [1.4, 1, 1])).toEqual([2, 1, 1]);
+  });
+
+  it('computes column widths summing exactly to total width', () => {
+    const widths = computeColumnWidths(10, 3, [1, 2, 1]);
+    expect(widths).toEqual([2.5, 5, 2.5]);
+    const oddWidths = computeColumnWidths(7, 3, [1, 1, 1]);
+    expect(oddWidths.reduce((s, w) => s + w, 0)).toBeCloseTo(7, 3);
+    expect(computeColumnWidths(10, 0)).toEqual([]);
   });
 });

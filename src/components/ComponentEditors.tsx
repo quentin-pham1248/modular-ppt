@@ -5,12 +5,13 @@ import type {
   BigIconComponent,
   CalloutComponent,
   ChartComponent,
+  DiagramComponent,
+  DiagramKind,
   DividerComponent,
   IconLabelComponent,
   ImageComponent,
   KeyValueComponent,
   KpiComponent,
-  MiniStepsComponent,
   ProgressBarComponent,
   SemanticTone,
   SlideComponent,
@@ -25,6 +26,7 @@ import type {
   TimelineStatus,
 } from '../types/deck';
 import { BUSINESS_ICONS } from '../core/icons';
+import { COLUMN_WEIGHT_OPTIONS, normalizeColumnWeights } from '../core/layouts';
 
 interface ComponentEditorProps {
   component: SlideComponent;
@@ -362,6 +364,12 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
         const nextAligns = tbl.headers.map((_, idx) => (idx === ci ? nextAlign : getColAlign(idx)));
         onChange({ ...tbl, columnAligns: nextAligns });
       };
+      const colWeights = normalizeColumnWeights(tbl.headers.length, tbl.columnWeights);
+      const totalColWeight = colWeights.reduce((sum, w) => sum + w, 0);
+      const updateColWeight = (ci: number, value: number) => {
+        const nextWeights = colWeights.map((w, idx) => (idx === ci ? value : w));
+        onChange({ ...tbl, columnWeights: nextWeights });
+      };
       return (
         <div className="space-y-2">
           <div className="overflow-x-auto rounded border border-slate-200">
@@ -450,6 +458,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                   headers: [...tbl.headers, `Col ${tbl.headers.length + 1}`],
                   rows: tbl.rows.map((r) => [...r, '']),
                   columnAligns: [...tbl.headers.map((_, i) => getColAlign(i)), 'right'],
+                  ...(tbl.columnWeights ? { columnWeights: [...colWeights, 1] } : {}),
                 })
               }
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:underline"
@@ -457,6 +466,51 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               <Plus className="h-3 w-3" /> Add col
             </button>
           </div>
+          {tbl.headers.length > 0 && (
+            <div className="space-y-1 rounded border border-slate-200 bg-slate-50/60 p-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-500">
+                  Column widths
+                </span>
+                {tbl.columnWeights && tbl.columnWeights.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onChange({ ...tbl, columnWeights: undefined })}
+                    className="text-[9.5px] font-medium text-teal-700 hover:underline"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="space-y-1">
+                {tbl.headers.map((h, ci) => {
+                  const wt = colWeights[ci];
+                  const pct = Math.round((wt / totalColWeight) * 100);
+                  return (
+                    <div key={ci} className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-[10px] font-medium text-slate-700">
+                        Col {ci + 1}{h.trim() ? ` (${h.trim()})` : ''} · {pct}%
+                      </span>
+                      <select
+                        value={String(wt)}
+                        onChange={(e) => updateColWeight(ci, Number(e.target.value))}
+                        className="shrink-0 rounded border border-slate-200 bg-white px-1 py-0.5 text-[9.5px] outline-none focus:border-teal-500"
+                      >
+                        {COLUMN_WEIGHT_OPTIONS.map((opt) => (
+                          <option key={opt} value={String(opt)}>
+                            {opt}×
+                          </option>
+                        ))}
+                        {!COLUMN_WEIGHT_OPTIONS.includes(wt) && (
+                          <option value={String(wt)}>{wt}×</option>
+                        )}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-1.5">
             <label className="inline-flex items-center gap-1.5 text-[10.5px] text-slate-700">
               <input
@@ -1029,77 +1083,55 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
       );
     }
 
-    case 'mini-steps': {
-      const ms = component as MiniStepsComponent;
+    case 'diagram': {
+      const dg = component as DiagramComponent;
+      const isHierarchy = dg.diagramType === 'hierarchy';
+      const maxCount = isHierarchy ? 5 : 6;
+      const minCount = isHierarchy ? 2 : 3;
+      const curCount = Math.max(minCount, Math.min(maxCount, dg.count ?? (isHierarchy ? 3 : 4)));
       return (
         <div className="space-y-2">
-          <select
-            value={ms.direction ?? 'horizontal'}
-            onChange={(e) =>
-              onChange({ ...ms, direction: e.target.value as SplitDirection })
-            }
-            className={inputCls}
-          >
-            <option value="horizontal">Horizontal (1 → 2 → 3)</option>
-            <option value="vertical">Vertical (top to bottom)</option>
-          </select>
-          <div className="space-y-1.5">
-            {ms.items.map((step, idx) => (
-              <div key={idx} className="space-y-1 rounded border border-slate-200 bg-slate-50/70 p-1.5">
-                <div className="flex items-center gap-1">
-                  <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[9px] font-bold text-white">
-                    {idx + 1}
-                  </span>
-                  <input
-                    type="text"
-                    value={step.title}
-                    placeholder={`Step ${idx + 1}`}
-                    onChange={(e) => {
-                      const next = [...ms.items];
-                      next[idx] = { ...step, title: e.target.value };
-                      onChange({ ...ms, items: next });
-                    }}
-                    className={inputCls}
-                  />
-                  <button
-                    type="button"
-                    disabled={ms.items.length <= 2}
-                    onClick={() =>
-                      onChange({ ...ms, items: ms.items.filter((_, i) => i !== idx) })
-                    }
-                    className="rounded p-0.5 text-slate-400 hover:text-red-600 disabled:opacity-30"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={step.description ?? ''}
-                  placeholder="Short description (optional)"
-                  onChange={(e) => {
-                    const next = [...ms.items];
-                    next[idx] = { ...step, description: e.target.value };
-                    onChange({ ...ms, items: next });
-                  }}
-                  className={inputCls}
-                />
-              </div>
-            ))}
-          </div>
-          {ms.items.length < 5 && (
-            <button
-              type="button"
-              onClick={() =>
-                onChange({
-                  ...ms,
-                  items: [...ms.items, { title: `Step ${ms.items.length + 1}`, description: '' }],
-                })
-              }
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:underline"
+          <div>
+            <label className="mb-0.5 block text-[9.5px] font-medium text-slate-500">
+              Diagram type
+            </label>
+            <select
+              value={dg.diagramType}
+              onChange={(e) => {
+                const nextType = e.target.value as DiagramKind;
+                const nextMax = nextType === 'hierarchy' ? 5 : 6;
+                const nextMin = nextType === 'hierarchy' ? 2 : 3;
+                const clamped = Math.max(nextMin, Math.min(nextMax, dg.count ?? (nextType === 'hierarchy' ? 3 : 4)));
+                onChange({ ...dg, diagramType: nextType, count: clamped });
+              }}
+              className={inputCls}
             >
-              <Plus className="h-3 w-3" /> Add step (max 5)
-            </button>
-          )}
+              <option value="list">List</option>
+              <option value="process">Process</option>
+              <option value="cycle">Cycle</option>
+              <option value="hierarchy">Hierarchy</option>
+              <option value="pyramid">Pyramid</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-0.5 block text-[9.5px] font-medium text-slate-500">
+              {isHierarchy ? 'Child nodes' : 'Shapes / layers'}
+            </label>
+            <select
+              value={String(curCount)}
+              onChange={(e) => onChange({ ...dg, count: Number(e.target.value) })}
+              className={inputCls}
+            >
+              {Array.from({ length: maxCount - minCount + 1 }, (_, i) => minCount + i).map((n) => (
+                <option key={n} value={String(n)}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="text-[9.5px] text-slate-400">
+            Simple shape-only diagram (no text), scales automatically to fill the cell.
+          </p>
         </div>
       );
     }
@@ -1173,6 +1205,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
 
     case 'timeline': {
       const tl = component as TimelineComponent;
+      const showDate = tl.showDate !== false;
       return (
         <div className="space-y-2">
           <select
@@ -1185,21 +1218,31 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
             <option value="horizontal">Horizontal timeline</option>
             <option value="vertical">Vertical timeline</option>
           </select>
+          <label className="inline-flex items-center gap-1.5 text-[10.5px] text-slate-700">
+            <input
+              type="checkbox"
+              checked={showDate}
+              onChange={(e) => onChange({ ...tl, showDate: e.target.checked })}
+            />
+            Show top label (Q1, Q2, Q3…)
+          </label>
           <div className="space-y-1.5">
             {tl.items.map((item, idx) => (
               <div key={idx} className="space-y-1 rounded border border-slate-200 bg-slate-50/70 p-1.5">
                 <div className="grid grid-cols-12 items-center gap-1">
-                  <input
-                    type="text"
-                    value={item.date}
-                    placeholder="Date"
-                    onChange={(e) => {
-                      const next = [...tl.items];
-                      next[idx] = { ...item, date: e.target.value };
-                      onChange({ ...tl, items: next });
-                    }}
-                    className={`col-span-4 ${inputCls}`}
-                  />
+                  {showDate && (
+                    <input
+                      type="text"
+                      value={item.date}
+                      placeholder="Date"
+                      onChange={(e) => {
+                        const next = [...tl.items];
+                        next[idx] = { ...item, date: e.target.value };
+                        onChange({ ...tl, items: next });
+                      }}
+                      className={`col-span-4 ${inputCls}`}
+                    />
+                  )}
                   <select
                     value={item.status ?? 'upcoming'}
                     onChange={(e) => {
@@ -1207,7 +1250,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                       next[idx] = { ...item, status: e.target.value as TimelineStatus };
                       onChange({ ...tl, items: next });
                     }}
-                    className={`col-span-7 ${inputCls}`}
+                    className={`${showDate ? 'col-span-7' : 'col-span-11'} ${inputCls}`}
                   >
                     <option value="done">Done</option>
                     <option value="in-progress">In progress</option>
@@ -1273,6 +1316,13 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
     case 'key-value': {
       const kv = component as KeyValueComponent;
       const valColCount = Math.max(1, kv.items[0]?.values.length ?? 1);
+      const defaultKvWeights = [1.4, ...Array.from({ length: valColCount }, () => 1)];
+      const colWeights = normalizeColumnWeights(valColCount + 1, kv.columnWeights, defaultKvWeights);
+      const totalColWeight = colWeights.reduce((sum, w) => sum + w, 0);
+      const updateColWeight = (ci: number, value: number) => {
+        const nextWeights = colWeights.map((w, idx) => (idx === ci ? value : w));
+        onChange({ ...kv, columnWeights: nextWeights });
+      };
       return (
         <div className="space-y-2">
           <div className="space-y-1.5">
@@ -1345,6 +1395,7 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                   onChange({
                     ...kv,
                     items: kv.items.map((r) => ({ ...r, values: [...r.values, ''] })),
+                    ...(kv.columnWeights ? { columnWeights: [...colWeights, 1] } : {}),
                   })
                 }
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:underline"
@@ -1359,6 +1410,9 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                   onChange({
                     ...kv,
                     items: kv.items.map((r) => ({ ...r, values: r.values.slice(0, -1) })),
+                    ...(kv.columnWeights
+                      ? { columnWeights: colWeights.slice(0, valColCount) }
+                      : {}),
                   })
                 }
                 className="text-[10.5px] font-medium text-slate-500 hover:text-red-600"
@@ -1366,6 +1420,49 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
                 Remove col
               </button>
             )}
+          </div>
+          <div className="space-y-1 rounded border border-slate-200 bg-slate-50/60 p-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[9.5px] font-semibold uppercase tracking-wide text-slate-500">
+                Column widths
+              </span>
+              {kv.columnWeights && kv.columnWeights.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...kv, columnWeights: undefined })}
+                  className="text-[9.5px] font-medium text-teal-700 hover:underline"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className="space-y-1">
+              {colWeights.map((wt, ci) => {
+                const pct = Math.round((wt / totalColWeight) * 100);
+                const label = ci === 0 ? 'Key' : `Val ${ci}`;
+                return (
+                  <div key={ci} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-[10px] font-medium text-slate-700">
+                      {label} · {pct}%
+                    </span>
+                    <select
+                      value={String(wt)}
+                      onChange={(e) => updateColWeight(ci, Number(e.target.value))}
+                      className="shrink-0 rounded border border-slate-200 bg-white px-1 py-0.5 text-[9.5px] outline-none focus:border-teal-500"
+                    >
+                      {COLUMN_WEIGHT_OPTIONS.map((opt) => (
+                        <option key={opt} value={String(opt)}>
+                          {opt}×
+                        </option>
+                      ))}
+                      {!COLUMN_WEIGHT_OPTIONS.includes(wt) && (
+                        <option value={String(wt)}>{wt}×</option>
+                      )}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
           </div>
           <p className="text-[9.5px] text-slate-400">
             First column aligns left; all following columns align right.

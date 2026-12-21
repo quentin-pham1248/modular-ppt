@@ -6,12 +6,12 @@ import type {
   CalloutComponent,
   ChartComponent,
   Deck,
+  DiagramComponent,
   DividerComponent,
   IconLabelComponent,
   ImageComponent,
   KeyValueComponent,
   KpiComponent,
-  MiniStepsComponent,
   ModularNode,
   ProgressBarComponent,
   Slide,
@@ -27,6 +27,7 @@ import {
   BODY_LEFT,
   BODY_TOP,
   BODY_WIDTH,
+  computeColumnWidths,
   getLayoutDefinition,
   resolveSlideSlots,
   SLIDE_HEIGHT_IN,
@@ -130,13 +131,8 @@ function estimateRenderHeight(component: SlideComponent, w: number, remainingH: 
       return component.direction === 'vertical'
         ? remainingH
         : Math.min(remainingH, component.label?.trim() ? 0.28 : 0.18);
-    case 'mini-steps':
-      return Math.min(
-        remainingH,
-        (component.direction ?? 'horizontal') === 'vertical'
-          ? Math.max(0.65, component.items.length * 0.48)
-          : 0.95
-      );
+    case 'diagram':
+      return remainingH;
     case 'spacer': {
       const hIn =
         typeof component.customHeightIn === 'number' &&
@@ -558,11 +554,17 @@ function addTableComponent(
     });
   });
 
+  const colW =
+    cmp.columnWeights && cmp.columnWeights.length > 0
+      ? computeColumnWidths(w, cmp.headers.length, cmp.columnWeights)
+      : undefined;
+
   slide.addTable([headerRow, ...bodyRows], {
     x,
     y,
     w,
     h,
+    ...(colW ? { colW } : {}),
     rowH: Math.max(0.28, Math.min(0.4, h / (cmp.rows.length + 1))),
     margin: [3, 5, 3, 5],
     autoPage: false,
@@ -1217,145 +1219,179 @@ function addDividerComponent(
   }
 }
 
-function addMiniStepsComponent(
+function addDiagramComponent(
   slide: PptxGenJS.Slide,
-  cmp: MiniStepsComponent,
+  cmp: DiagramComponent,
   x: number,
   y: number,
   w: number,
+  h: number,
   brandKit: BrandKit
 ): void {
-  const items = cmp.items;
-  if (items.length === 0) return;
-  const badgeSize = 0.28;
+  const palette = [
+    stripHash(brandKit.colors.primary),
+    stripHash(brandKit.colors.accent),
+    stripHash(brandKit.colors.secondary),
+  ];
+  const pick = (i: number) => palette[i % palette.length];
+  const isHierarchy = cmp.diagramType === 'hierarchy';
+  const n = Math.max(
+    isHierarchy ? 2 : 3,
+    Math.min(isHierarchy ? 5 : 6, cmp.count ?? (isHierarchy ? 3 : 4))
+  );
+  const borderCol = stripHash(brandKit.colors.border);
+  const surfaceCol = stripHash(brandKit.colors.surface);
 
-  if ((cmp.direction ?? 'horizontal') === 'vertical') {
-    if (items.length > 1) {
-      slide.addShape('rect', {
-        x: x + badgeSize / 2 - 0.01,
-        y: y + badgeSize / 2,
-        w: 0.02,
-        h: (items.length - 1) * 0.46,
-        fill: { color: stripHash(brandKit.colors.border) },
+  if (cmp.diagramType === 'list') {
+    const gap = Math.min(0.14, h * 0.06);
+    const barH = Math.max(0.18, (h - gap * (n - 1)) / n);
+    for (let i = 0; i < n; i++) {
+      const ry = y + i * (barH + gap);
+      slide.addShape('roundRect', {
+        x,
+        y: ry,
+        w,
+        h: barH,
+        rectRadius: 0.08,
+        fill: { color: surfaceCol },
+        line: { color: borderCol, width: 0.75 },
+      });
+      slide.addShape('roundRect', {
+        x,
+        y: ry,
+        w: Math.min(0.32, w * 0.08),
+        h: barH,
+        rectRadius: 0.06,
+        fill: { color: pick(i) },
         line: { type: 'none' },
       });
     }
-    items.forEach((step, i) => {
-      const rowY = y + i * 0.46;
-      const badgeColor = stripHash(i % 2 === 0 ? brandKit.colors.primary : brandKit.colors.accent);
-      slide.addShape('ellipse', {
-        x,
-        y: rowY + 0.02,
-        w: badgeSize,
-        h: badgeSize,
-        fill: { color: badgeColor },
-        line: { type: 'none' },
-      });
-      slide.addText(String(i + 1), {
-        x,
-        y: rowY + 0.02,
-        w: badgeSize,
-        h: badgeSize,
-        align: 'center',
-        valign: 'middle',
-        bold: true,
-        fontSize: 9,
-        fontFace: brandKit.fonts.heading,
-        color: 'FFFFFF',
-        margin: [0, 0, 0, 0],
-      });
-      slide.addText(step.title, {
-        x: x + badgeSize + 0.1,
-        y: rowY,
-        w: Math.max(0.5, w - badgeSize - 0.1),
-        h: 0.2,
-        fontFace: brandKit.fonts.heading,
-        fontSize: 10.5,
-        bold: true,
-        color: stripHash(brandKit.colors.primary),
-        margin: [0, 0, 0, 0],
-      });
-      if (step.description?.trim()) {
-        slide.addText(step.description, {
-          x: x + badgeSize + 0.1,
-          y: rowY + 0.2,
-          w: Math.max(0.5, w - badgeSize - 0.1),
-          h: 0.22,
-          fontFace: brandKit.fonts.body,
-          fontSize: 9.5,
-          color: stripHash(brandKit.colors.mutedText),
-          margin: [0, 0, 0, 0],
-        });
-      }
-    });
     return;
   }
 
-  // Horizontal mini-steps
-  const stepW = w / items.length;
-  if (items.length > 1) {
+  if (cmp.diagramType === 'process') {
+    const gap = Math.min(0.1, w * 0.02);
+    const stepW = Math.max(0.3, (w - gap * (n - 1)) / n);
+    const stepH = Math.min(h, Math.max(0.45, h * 0.85));
+    const sy = y + (h - stepH) / 2;
+    for (let i = 0; i < n; i++) {
+      slide.addShape(i === 0 ? 'homePlate' : 'chevron', {
+        x: x + i * (stepW + gap),
+        y: sy,
+        w: stepW,
+        h: stepH,
+        fill: { color: pick(i) },
+        line: { type: 'none' },
+      });
+    }
+    return;
+  }
+
+  if (cmp.diagramType === 'cycle') {
+    const size = Math.max(0.6, Math.min(w, h));
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const ringR = size * 0.34;
+    const nodeD = Math.max(0.24, Math.min(size * 0.24, (ringR * 2 * Math.PI) / (n * 1.9)));
+    slide.addShape('ellipse', {
+      x: cx - ringR,
+      y: cy - ringR,
+      w: ringR * 2,
+      h: ringR * 2,
+      fill: { type: 'none' },
+      line: { color: borderCol, width: 1.75 },
+    });
+    for (let i = 0; i < n; i++) {
+      const angle = (i * 2 * Math.PI) / n - Math.PI / 2;
+      const nx = cx + ringR * Math.cos(angle);
+      const ny = cy + ringR * Math.sin(angle);
+      slide.addShape('ellipse', {
+        x: nx - nodeD / 2,
+        y: ny - nodeD / 2,
+        w: nodeD,
+        h: nodeD,
+        fill: { color: pick(i) },
+        line: { color: stripHash(brandKit.colors.background), width: 1.5 },
+      });
+    }
+    return;
+  }
+
+  if (cmp.diagramType === 'hierarchy') {
+    const gap = Math.min(0.18, w * 0.035);
+    const childW = Math.max(0.35, (w - gap * (n - 1)) / n);
+    const nodeH = Math.min(h * 0.32, 0.72);
+    const topY = y + h * 0.04;
+    const busY = y + h * 0.48;
+    const childY = y + h - nodeH - h * 0.04;
+    const rootW = Math.min(w * 0.38, Math.max(childW * 1.15, 1.0));
+    const rootX = x + (w - rootW) / 2;
+
     slide.addShape('rect', {
-      x: x + stepW / 2,
-      y: y + badgeSize / 2 + 0.03,
-      w: w - stepW,
-      h: 0.02,
-      fill: { color: stripHash(brandKit.colors.border) },
+      x: x + w / 2 - 0.015,
+      y: topY + nodeH,
+      w: 0.03,
+      h: Math.max(0.05, busY - (topY + nodeH)),
+      fill: { color: borderCol },
+      line: { type: 'none' },
+    });
+    const firstCx = x + childW / 2;
+    const lastCx = x + (n - 1) * (childW + gap) + childW / 2;
+    slide.addShape('rect', {
+      x: firstCx,
+      y: busY - 0.015,
+      w: Math.max(0.05, lastCx - firstCx),
+      h: 0.03,
+      fill: { color: borderCol },
+      line: { type: 'none' },
+    });
+    slide.addShape('roundRect', {
+      x: rootX,
+      y: topY,
+      w: rootW,
+      h: nodeH,
+      rectRadius: 0.08,
+      fill: { color: pick(0) },
+      line: { type: 'none' },
+    });
+    for (let i = 0; i < n; i++) {
+      const cx = x + i * (childW + gap);
+      slide.addShape('rect', {
+        x: cx + childW / 2 - 0.015,
+        y: busY,
+        w: 0.03,
+        h: Math.max(0.05, childY - busY),
+        fill: { color: borderCol },
+        line: { type: 'none' },
+      });
+      slide.addShape('roundRect', {
+        x: cx,
+        y: childY,
+        w: childW,
+        h: nodeH,
+        rectRadius: 0.08,
+        fill: { color: pick(i + 1) },
+        line: { type: 'none' },
+      });
+    }
+    return;
+  }
+
+  // Pyramid (layered horizontal bars tapering from top to bottom)
+  const gap = Math.min(0.07, h * 0.03);
+  const layerH = Math.max(0.16, (h - gap * (n - 1)) / n);
+  for (let i = 0; i < n; i++) {
+    const frac = (i + 1) / n;
+    const lw = Math.max(w * 0.2, w * frac);
+    slide.addShape(i === 0 ? 'triangle' : 'trapezoid', {
+      x: x + (w - lw) / 2,
+      y: y + i * (layerH + gap),
+      w: lw,
+      h: layerH,
+      fill: { color: pick(i) },
       line: { type: 'none' },
     });
   }
-  items.forEach((step, i) => {
-    const sx = x + i * stepW;
-    const badgeColor = stripHash(i % 2 === 0 ? brandKit.colors.primary : brandKit.colors.accent);
-    slide.addShape('ellipse', {
-      x: sx + (stepW - badgeSize) / 2,
-      y: y + 0.03,
-      w: badgeSize,
-      h: badgeSize,
-      fill: { color: badgeColor },
-      line: { color: stripHash(brandKit.colors.background), width: 1.5 },
-    });
-    slide.addText(String(i + 1), {
-      x: sx + (stepW - badgeSize) / 2,
-      y: y + 0.03,
-      w: badgeSize,
-      h: badgeSize,
-      align: 'center',
-      valign: 'middle',
-      bold: true,
-      fontSize: 9,
-      fontFace: brandKit.fonts.heading,
-      color: 'FFFFFF',
-      margin: [0, 0, 0, 0],
-    });
-    slide.addText(step.title, {
-      x: sx + 0.04,
-      y: y + badgeSize + 0.08,
-      w: Math.max(0.4, stepW - 0.08),
-      h: 0.22,
-      align: 'center',
-      fontFace: brandKit.fonts.heading,
-      fontSize: 10.5,
-      bold: true,
-      color: stripHash(brandKit.colors.primary),
-      margin: [0, 0, 0, 0],
-      fit: 'shrink',
-    });
-    if (step.description?.trim()) {
-      slide.addText(step.description, {
-        x: sx + 0.04,
-        y: y + badgeSize + 0.29,
-        w: Math.max(0.4, stepW - 0.08),
-        h: 0.34,
-        align: 'center',
-        valign: 'top',
-        fontFace: brandKit.fonts.body,
-        fontSize: 9.5,
-        color: stripHash(brandKit.colors.mutedText),
-        margin: [0, 0, 0, 0],
-        lineSpacingMultiple: 1.1,
-      });
-    }
-  });
 }
 
 async function renderComponentsIntoRect(
@@ -1447,6 +1483,7 @@ async function renderComponentsIntoRect(
       case 'timeline': {
         const tl = cmp as TimelineComponent;
         const items = tl.items;
+        const showDate = tl.showDate !== false;
         if (items.length === 0) break;
         const dotColor = (status?: TimelineComponent['items'][number]['status']) =>
           status === 'done'
@@ -1476,35 +1513,34 @@ async function renderComponentsIntoRect(
               fill: { color: dotColor(item.status) },
               line: { color: 'FFFFFF', width: 1 },
             });
-            slide.addText(
-              [
-                {
-                  text: `${item.date.toUpperCase()}  `,
-                  options: {
-                    fontSize: 10.5,
-                    bold: true,
-                    color: dotColor(item.status),
-                    fontFace: brandKit.fonts.heading,
-                  },
+            const runs: PptxGenJS.TextProps[] = [];
+            if (showDate && item.date.trim()) {
+              runs.push({
+                text: `${item.date.toUpperCase()}  `,
+                options: {
+                  fontSize: 10.5,
+                  bold: true,
+                  color: dotColor(item.status),
+                  fontFace: brandKit.fonts.heading,
                 },
-                {
-                  text: item.title,
-                  options: {
-                    fontSize: 10.5,
-                    bold: true,
-                    color: stripHash(brandKit.colors.primary),
-                    fontFace: brandKit.fonts.heading,
-                  },
-                },
-              ],
-              {
-                x: innerX + 0.28,
-                y: sy + 0.03,
-                w: Math.max(0.5, innerW - 0.3),
-                h: 0.22,
-                margin: [0, 0, 0, 0],
-              }
-            );
+              });
+            }
+            runs.push({
+              text: item.title,
+              options: {
+                fontSize: 10.5,
+                bold: true,
+                color: stripHash(brandKit.colors.primary),
+                fontFace: brandKit.fonts.heading,
+              },
+            });
+            slide.addText(runs, {
+              x: innerX + 0.28,
+              y: sy + 0.03,
+              w: Math.max(0.5, innerW - 0.3),
+              h: 0.22,
+              margin: [0, 0, 0, 0],
+            });
             if (item.description?.trim()) {
               slide.addText(item.description, {
                 x: innerX + 0.28,
@@ -1520,10 +1556,11 @@ async function renderComponentsIntoRect(
           });
         } else {
           const stepW = innerW / items.length;
+          const dateOffset = showDate ? 0.19 : 0;
           if (items.length > 1) {
             slide.addShape('rect', {
               x: innerX + stepW / 2,
-              y: cursorY + 0.27,
+              y: cursorY + dateOffset + 0.08,
               w: Math.max(0.1, innerW - stepW),
               h: 0.025,
               fill: { color: stripHash(brandKit.colors.border) },
@@ -1532,21 +1569,23 @@ async function renderComponentsIntoRect(
           }
           items.forEach((item, idx) => {
             const sx = innerX + idx * stepW;
-            slide.addText(item.date.toUpperCase(), {
-              x: sx,
-              y: cursorY,
-              w: stepW,
-              h: 0.18,
-              align: 'center',
-              fontSize: 10.5,
-              bold: true,
-              color: dotColor(item.status),
-              fontFace: brandKit.fonts.heading,
-              margin: [0, 0, 0, 0],
-            });
+            if (showDate) {
+              slide.addText(item.date.toUpperCase(), {
+                x: sx,
+                y: cursorY,
+                w: stepW,
+                h: 0.18,
+                align: 'center',
+                fontSize: 10.5,
+                bold: true,
+                color: dotColor(item.status),
+                fontFace: brandKit.fonts.heading,
+                margin: [0, 0, 0, 0],
+              });
+            }
             slide.addShape('ellipse', {
               x: sx + (stepW - 0.18) / 2,
-              y: cursorY + 0.19,
+              y: cursorY + dateOffset,
               w: 0.18,
               h: 0.18,
               fill: { color: dotColor(item.status) },
@@ -1554,7 +1593,7 @@ async function renderComponentsIntoRect(
             });
             slide.addText(item.title, {
               x: sx + 0.04,
-              y: cursorY + 0.42,
+              y: cursorY + dateOffset + 0.23,
               w: Math.max(0.4, stepW - 0.08),
               h: 0.24,
               align: 'center',
@@ -1568,7 +1607,7 @@ async function renderComponentsIntoRect(
             if (item.description?.trim()) {
               slide.addText(item.description, {
                 x: sx + 0.04,
-                y: cursorY + 0.66,
+                y: cursorY + dateOffset + 0.47,
                 w: Math.max(0.4, stepW - 0.08),
                 h: 0.34,
                 align: 'center',
@@ -1586,9 +1625,17 @@ async function renderComponentsIntoRect(
         const kv = cmp as KeyValueComponent;
         if (kv.items.length === 0) break;
         const valColCount = Math.max(1, kv.items[0]?.values.length ?? 1);
-        const keyW = innerW * (valColCount === 1 ? 0.56 : 0.42);
-        const valW = (innerW - keyW) / valColCount;
-        const colW = [keyW, ...Array.from({ length: valColCount }, () => valW)];
+        const colW =
+          kv.columnWeights && kv.columnWeights.length > 0
+            ? computeColumnWidths(innerW, valColCount + 1, kv.columnWeights, [
+                1.4,
+                ...Array.from({ length: valColCount }, () => 1),
+              ])
+            : (() => {
+                const keyW = innerW * (valColCount === 1 ? 0.56 : 0.42);
+                const valW = (innerW - keyW) / valColCount;
+                return [keyW, ...Array.from({ length: valColCount }, () => valW)];
+              })();
         const rowBorder: [
           PptxGenJS.BorderProps,
           PptxGenJS.BorderProps,
@@ -1635,8 +1682,8 @@ async function renderComponentsIntoRect(
         });
         break;
       }
-      case 'mini-steps':
-        addMiniStepsComponent(slide, cmp, innerX, cursorY, innerW, brandKit);
+      case 'diagram':
+        addDiagramComponent(slide, cmp as DiagramComponent, innerX, cursorY, innerW, cmpH, brandKit);
         break;
       case 'spacer': {
         const sp = cmp as SpacerComponent;

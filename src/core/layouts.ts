@@ -299,11 +299,46 @@ export function splitRectVertically(
   return splitRectByWeights(innerRect, weights, 'vertical', gapIn);
 }
 
+export const COLUMN_WEIGHT_OPTIONS = [0.25, 0.5, 1, 1.5, 2, 3, 4, 5];
+
 /** Normalizes module weight array to match a layout's slotCount. */
 export function normalizeModuleWeights(slotCount: number, weights?: number[]): number[] {
   return Array.from({ length: slotCount }, (_, i) => {
     const raw = weights?.[i];
     return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : 1;
+  });
+}
+
+/** Normalizes column width weight array to match a table or key-value column count. */
+export function normalizeColumnWeights(
+  colCount: number,
+  weights?: number[],
+  defaultWeights?: number[]
+): number[] {
+  return Array.from({ length: colCount }, (_, i) => {
+    const raw = weights?.[i];
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return raw;
+    const fallback = defaultWeights?.[i];
+    return typeof fallback === 'number' && Number.isFinite(fallback) && fallback > 0 ? fallback : 1;
+  });
+}
+
+/** Converts relative column weights to absolute widths summing exactly to `totalWidth`. */
+export function computeColumnWidths(
+  totalWidth: number,
+  colCount: number,
+  weights?: number[],
+  defaultWeights?: number[]
+): number[] {
+  if (colCount <= 0) return [];
+  const safe = normalizeColumnWeights(colCount, weights, defaultWeights);
+  const totalWeight = safe.reduce((sum, w) => sum + w, 0);
+  let used = 0;
+  return safe.map((w, idx) => {
+    if (idx === safe.length - 1) return round3(Math.max(0.05, totalWidth - used));
+    const cw = round3((totalWidth * w) / totalWeight);
+    used = round3(used + cw);
+    return cw;
   });
 }
 

@@ -117,6 +117,8 @@ export interface TableComponent {
   rows: string[][];
   /** Per-column horizontal alignment (defaults to left for col 0, right for others) */
   columnAligns?: TextAlign[];
+  /** Relative width weights per column (defaults to 1 for every column) */
+  columnWeights?: number[];
   /** Zero-based body row index to highlight */
   highlightRow?: number | null;
   /** Zero-based column index to highlight */
@@ -208,16 +210,14 @@ export interface DividerComponent {
   direction?: SplitDirection;
 }
 
-export interface MiniStepItem {
-  title: string;
-  description?: string;
-}
+export type DiagramKind = 'list' | 'process' | 'cycle' | 'hierarchy' | 'pyramid';
 
-export interface MiniStepsComponent {
+export interface DiagramComponent {
   id: string;
-  type: 'mini-steps';
-  direction?: SplitDirection;
-  items: MiniStepItem[];
+  type: 'diagram';
+  diagramType: DiagramKind;
+  /** Number of visual shapes/layers (2–6, default 4) */
+  count?: number;
 }
 
 export type SpacerSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -247,6 +247,8 @@ export interface TimelineComponent {
   id: string;
   type: 'timeline';
   direction?: SplitDirection;
+  /** Whether to show the top label (e.g. Q1, Q2, Q3) above each milestone (defaults to true) */
+  showDate?: boolean;
   items: TimelineItem[];
 }
 
@@ -260,6 +262,8 @@ export interface KeyValueComponent {
   type: 'key-value';
   /** First column is left-aligned; all following columns are right-aligned */
   items: KeyValueRow[];
+  /** Relative width weights for [key, ...values] columns */
+  columnWeights?: number[];
 }
 
 export type SlideComponent =
@@ -274,7 +278,7 @@ export type SlideComponent =
   | ProgressBarComponent
   | BadgesComponent
   | DividerComponent
-  | MiniStepsComponent
+  | DiagramComponent
   | SpacerComponent
   | TimelineComponent
   | KeyValueComponent;

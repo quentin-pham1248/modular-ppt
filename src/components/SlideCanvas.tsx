@@ -34,10 +34,11 @@ interface SortableModuleSlotProps {
   brandKit: BrandKit;
   isSelected: boolean;
   selectedSubModuleId: string | null;
+  multiSelection?: { kind: 'component' | 'cell' | 'module'; ids: string[] } | null;
   scale: number;
-  onSelect: () => void;
-  onSelectSubModule: (subModuleId: string) => void;
-  onSelectComponent?: (subModuleId: string | null, componentId: string) => void;
+  onSelect: (additive?: boolean) => void;
+  onSelectSubModule: (subModuleId: string, additive?: boolean) => void;
+  onSelectComponent?: (subModuleId: string | null, componentId: string, additive?: boolean) => void;
   onReorderSubModules: (moduleId: string, parentId: string, activeId: string, overId: string) => void;
 }
 
@@ -47,6 +48,7 @@ function SortableModuleSlot({
   brandKit,
   isSelected,
   selectedSubModuleId,
+  multiSelection,
   scale,
   onSelect,
   onSelectSubModule,
@@ -94,6 +96,7 @@ function SortableModuleSlot({
         brandKit={brandKit}
         isSelected={isSelected}
         selectedSubModuleId={selectedSubModuleId}
+        multiSelection={multiSelection}
         scale={scale}
         warning={warning}
         onSelect={onSelect}
@@ -114,9 +117,15 @@ interface SlideCanvasProps {
   brandKit: BrandKit;
   selectedModuleId: string | null;
   selectedSubModuleId: string | null;
-  onSelectModule: (moduleId: string | null) => void;
-  onSelectSubModule: (subModuleId: string | null) => void;
-  onSelectComponent?: (moduleId: string, subModuleId: string | null, componentId: string) => void;
+  multiSelection?: { kind: 'component' | 'cell' | 'module'; ids: string[] } | null;
+  onSelectModule: (moduleId: string | null, additive?: boolean) => void;
+  onSelectSubModule: (subModuleId: string | null, additive?: boolean) => void;
+  onSelectComponent?: (
+    moduleId: string,
+    subModuleId: string | null,
+    componentId: string,
+    additive?: boolean
+  ) => void;
   onReorderModules: (activeId: string, overId: string) => void;
   onReorderSubModules: (moduleId: string, parentId: string, activeId: string, overId: string) => void;
 }
@@ -128,6 +137,7 @@ export function SlideCanvas({
   brandKit,
   selectedModuleId,
   selectedSubModuleId,
+  multiSelection,
   onSelectModule,
   onSelectSubModule,
   onSelectComponent,
@@ -316,18 +326,19 @@ export function SlideCanvas({
                     brandKit={brandKit}
                     isSelected={selectedModuleId === mod.id}
                     selectedSubModuleId={selectedSubModuleId}
+                    multiSelection={multiSelection}
                     scale={scale}
-                    onSelect={() => {
-                      onSelectModule(mod.id);
-                      onSelectSubModule(null);
+                    onSelect={(additive) => {
+                      onSelectModule(mod.id, additive);
+                      if (!additive) onSelectSubModule(null, false);
                     }}
-                    onSelectSubModule={(subId) => {
-                      onSelectModule(mod.id);
-                      onSelectSubModule(subId);
+                    onSelectSubModule={(subId, additive) => {
+                      if (!additive) onSelectModule(mod.id, false);
+                      onSelectSubModule(subId, additive);
                     }}
                     onSelectComponent={
                       onSelectComponent
-                        ? (subId, cmpId) => onSelectComponent(mod.id, subId, cmpId)
+                        ? (subId, cmpId, additive) => onSelectComponent(mod.id, subId, cmpId, additive)
                         : undefined
                     }
                     onReorderSubModules={onReorderSubModules}

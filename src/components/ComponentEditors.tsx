@@ -1111,6 +1111,9 @@ export function ComponentEditor({ component, onChange, onError }: ComponentEdito
               <option value="cycle">Cycle</option>
               <option value="hierarchy">Hierarchy</option>
               <option value="pyramid">Pyramid</option>
+              <option value="column-chart">Column</option>
+              <option value="bar-chart">Bar</option>
+              <option value="pie-chart">Pie</option>
             </select>
           </div>
           <div>

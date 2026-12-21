@@ -1184,6 +1184,101 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
         );
       }
 
+      if (dg.diagramType === 'column-chart') {
+        const baseHeights = [0.42, 0.72, 0.56, 0.92, 0.64, 0.8];
+        const gap = 16;
+        const innerW = 340;
+        const barW = (innerW - gap * (n - 1)) / n;
+        const baseY = 198;
+        const maxBarH = 168;
+        return (
+          <div className="flex h-full min-h-[80px] w-full items-center justify-center">
+            <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+              <line x1="22" y1={baseY} x2="382" y2={baseY} stroke={brandKit.colors.border} strokeWidth="3" />
+              {Array.from({ length: n }).map((_, i) => {
+                const bh = maxBarH * baseHeights[i % baseHeights.length];
+                return (
+                  <rect
+                    key={i}
+                    x={30 + i * (barW + gap)}
+                    y={baseY - bh}
+                    width={barW}
+                    height={bh}
+                    rx="4"
+                    fill={pick(i)}
+                  />
+                );
+              })}
+            </svg>
+          </div>
+        );
+      }
+
+      if (dg.diagramType === 'bar-chart') {
+        const baseWidths = [0.48, 0.84, 0.62, 0.96, 0.7, 0.55];
+        const gap = 12;
+        const innerH = 180;
+        const barH = (innerH - gap * (n - 1)) / n;
+        const startX = 28;
+        const maxBarW = 346;
+        return (
+          <div className="flex h-full min-h-[80px] w-full items-center justify-center">
+            <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+              <line x1={startX} y1="14" x2={startX} y2="206" stroke={brandKit.colors.border} strokeWidth="3" />
+              {Array.from({ length: n }).map((_, i) => {
+                const bw = maxBarW * baseWidths[i % baseWidths.length];
+                return (
+                  <rect
+                    key={i}
+                    x={startX}
+                    y={20 + i * (barH + gap)}
+                    width={bw}
+                    height={barH}
+                    rx="4"
+                    fill={pick(i)}
+                  />
+                );
+              })}
+            </svg>
+          </div>
+        );
+      }
+
+      if (dg.diagramType === 'pie-chart') {
+        const baseWeights = [34, 24, 18, 12, 7, 5];
+        const sliceWeights = Array.from({ length: n }, (_, i) => baseWeights[i % baseWeights.length]);
+        const total = sliceWeights.reduce((s, v) => s + v, 0);
+        const cx = 120;
+        const cy = 120;
+        const r = 98;
+        let acc = -Math.PI / 2;
+        return (
+          <div className="flex h-full min-h-[80px] w-full items-center justify-center">
+            <svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid meet" className="h-full w-full">
+              {sliceWeights.map((wt, i) => {
+                const angle = (wt / total) * Math.PI * 2;
+                const x1 = cx + r * Math.cos(acc);
+                const y1 = cy + r * Math.sin(acc);
+                acc += angle;
+                const x2 = cx + r * Math.cos(acc);
+                const y2 = cy + r * Math.sin(acc);
+                const largeArc = angle > Math.PI ? 1 : 0;
+                const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+                return (
+                  <path
+                    key={i}
+                    d={d}
+                    fill={pick(i)}
+                    stroke={brandKit.colors.background}
+                    strokeWidth="2.5"
+                  />
+                );
+              })}
+            </svg>
+          </div>
+        );
+      }
+
       // Pyramid
       const topY = 12;
       const botY = 208;
@@ -1217,10 +1312,11 @@ interface SubModuleNodeProps {
   brandKit: BrandKit;
   parentSelected: boolean;
   selectedSubModuleId?: string | null;
+  multiSelection?: { kind: 'component' | 'cell' | 'module'; ids: string[] } | null;
   scale: number;
   onSelectParent: () => void;
-  onSelectSubModule?: (subModuleId: string) => void;
-  onSelectComponent?: (subModuleId: string | null, componentId: string) => void;
+  onSelectSubModule?: (subModuleId: string, additive?: boolean) => void;
+  onSelectComponent?: (subModuleId: string | null, componentId: string, additive?: boolean) => void;
   onReorderSubModules?: (parentId: string, activeId: string, overId: string) => void;
   depth: number;
 }
@@ -1230,6 +1326,7 @@ function SubModuleNode({
   brandKit,
   parentSelected,
   selectedSubModuleId,
+  multiSelection,
   scale,
   onSelectParent,
   onSelectSubModule,
@@ -1248,6 +1345,8 @@ function SubModuleNode({
   );
 
   const subSelected = parentSelected && selectedSubModuleId === sub.id;
+  const subMultiSelected =
+    multiSelection?.kind === 'cell' && multiSelection.ids.includes(sub.id);
   const hasChildren = Boolean(sub.subModules && sub.subModules.length > 0);
   const childDirection = sub.subDirection ?? 'vertical';
   const safeScale = scale || 1;
@@ -1292,20 +1391,27 @@ function SubModuleNode({
       tabIndex={0}
       onClick={(e) => {
         e.stopPropagation();
-        onSelectParent();
-        onSelectSubModule?.(sub.id);
+        const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+        if (!additive) onSelectParent();
+        onSelectSubModule?.(sub.id, additive);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           e.stopPropagation();
           onSelectParent();
-          onSelectSubModule?.(sub.id);
+          onSelectSubModule?.(sub.id, false);
         }
       }}
       className={`group/sub relative flex min-h-0 min-w-0 flex-col overflow-hidden transition-shadow ${
         depth >= 2 ? 'p-1' : 'p-1.5'
-      } ${subSelected ? 'ring-2 ring-teal-500/80' : 'hover:ring-1 hover:ring-slate-300'}`}
+      } ${
+        subMultiSelected
+          ? 'ring-2 ring-sky-500 ring-offset-1'
+          : subSelected
+            ? 'ring-2 ring-teal-500/80'
+            : 'hover:ring-1 hover:ring-slate-300'
+      }`}
       style={{
         ...subStyle,
         flex: `${sub.weight && sub.weight > 0 ? sub.weight : 1} 1 0%`,
@@ -1369,6 +1475,7 @@ function SubModuleNode({
                   brandKit={brandKit}
                   parentSelected={parentSelected}
                   selectedSubModuleId={selectedSubModuleId}
+                  multiSelection={multiSelection}
                   scale={scale}
                   onSelectParent={onSelectParent}
                   onSelectSubModule={onSelectSubModule}
@@ -1401,18 +1508,28 @@ function SubModuleNode({
               Empty cell
             </div>
           ) : (
-            sub.components.map((cmp) => (
+            sub.components.map((cmp) => {
+              const cmpMultiSelected =
+                multiSelection?.kind === 'component' && multiSelection.ids.includes(cmp.id);
+              return (
               <div
                 key={cmp.id}
                 onClick={(e) => {
                   if (!onSelectComponent) return;
                   e.stopPropagation();
-                  onSelectParent();
-                  onSelectSubModule?.(sub.id);
-                  onSelectComponent(sub.id, cmp.id);
+                  const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+                  if (!additive) {
+                    onSelectParent();
+                    onSelectSubModule?.(sub.id, false);
+                  }
+                  onSelectComponent(sub.id, cmp.id, additive);
                 }}
                 className={`${
-                  onSelectComponent ? 'cursor-pointer rounded transition-shadow hover:ring-1 hover:ring-teal-400/70' : ''
+                  onSelectComponent
+                    ? `cursor-pointer rounded transition-shadow ${
+                        cmpMultiSelected ? 'ring-2 ring-sky-500' : 'hover:ring-1 hover:ring-teal-400/70'
+                      }`
+                    : ''
                 } ${
                   cmp.type === 'image' ||
                   cmp.type === 'chart' ||
@@ -1426,7 +1543,8 @@ function SubModuleNode({
               >
                 <ComponentPreview cmp={cmp} brandKit={brandKit} />
               </div>
-            ))
+              );
+            })
           )}
         </div>
       )}
@@ -1439,11 +1557,12 @@ interface ModuleBlockViewProps {
   brandKit: BrandKit;
   isSelected: boolean;
   selectedSubModuleId?: string | null;
+  multiSelection?: { kind: 'component' | 'cell' | 'module'; ids: string[] } | null;
   scale?: number;
   warning: DensityWarning;
-  onSelect: () => void;
-  onSelectSubModule?: (subModuleId: string) => void;
-  onSelectComponent?: (subModuleId: string | null, componentId: string) => void;
+  onSelect: (additive?: boolean) => void;
+  onSelectSubModule?: (subModuleId: string, additive?: boolean) => void;
+  onSelectComponent?: (subModuleId: string | null, componentId: string, additive?: boolean) => void;
   onReorderSubModules?: (parentId: string, activeId: string, overId: string) => void;
   compact?: boolean;
 }
@@ -1453,6 +1572,7 @@ export function ModuleBlockView({
   brandKit,
   isSelected,
   selectedSubModuleId,
+  multiSelection,
   scale = 1,
   warning,
   onSelect,
@@ -1475,6 +1595,8 @@ export function ModuleBlockView({
       onReorderSubModules?.(module.id, String(active.id), String(over.id));
     }
   }
+  const modMultiSelected =
+    multiSelection?.kind === 'module' && multiSelection.ids.includes(module.id);
   const containerStyle =
     module.style === 'card'
       ? {
@@ -1502,15 +1624,19 @@ export function ModuleBlockView({
     <div
       role="button"
       tabIndex={0}
-      onClick={onSelect}
+      onClick={(e) => onSelect(e.ctrlKey || e.metaKey || e.shiftKey)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onSelect();
+          onSelect(false);
         }
       }}
       className={`group relative flex h-full w-full flex-col overflow-hidden text-left transition-shadow ${
-        isSelected && !selectedSubModuleId ? 'ring-2 ring-teal-500/70 ring-offset-1' : 'hover:ring-1 hover:ring-slate-300'
+        modMultiSelected
+          ? 'ring-2 ring-sky-500 ring-offset-1'
+          : isSelected && !selectedSubModuleId
+            ? 'ring-2 ring-teal-500/70 ring-offset-1'
+            : 'hover:ring-1 hover:ring-slate-300'
       }`}
       style={{
         ...containerStyle,
@@ -1568,8 +1694,9 @@ export function ModuleBlockView({
                   brandKit={brandKit}
                   parentSelected={isSelected}
                   selectedSubModuleId={selectedSubModuleId}
+                  multiSelection={multiSelection}
                   scale={scale}
-                  onSelectParent={onSelect}
+                  onSelectParent={() => onSelect(false)}
                   onSelectSubModule={onSelectSubModule}
                   onSelectComponent={onSelectComponent}
                   onReorderSubModules={onReorderSubModules}
@@ -1600,17 +1727,25 @@ export function ModuleBlockView({
               Empty cell — click to add components
             </div>
           ) : (
-            module.components.map((cmp) => (
+            module.components.map((cmp) => {
+              const cmpMultiSelected =
+                multiSelection?.kind === 'component' && multiSelection.ids.includes(cmp.id);
+              return (
               <div
                 key={cmp.id}
                 onClick={(e) => {
                   if (!onSelectComponent) return;
                   e.stopPropagation();
-                  onSelect();
-                  onSelectComponent(null, cmp.id);
+                  const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+                  if (!additive) onSelect(false);
+                  onSelectComponent(null, cmp.id, additive);
                 }}
                 className={`${
-                  onSelectComponent ? 'cursor-pointer rounded transition-shadow hover:ring-1 hover:ring-teal-400/70' : ''
+                  onSelectComponent
+                    ? `cursor-pointer rounded transition-shadow ${
+                        cmpMultiSelected ? 'ring-2 ring-sky-500' : 'hover:ring-1 hover:ring-teal-400/70'
+                      }`
+                    : ''
                 } ${
                   cmp.type === 'image' ||
                   cmp.type === 'chart' ||
@@ -1624,7 +1759,8 @@ export function ModuleBlockView({
               >
                 <ComponentPreview cmp={cmp} brandKit={brandKit} />
               </div>
-            ))
+              );
+            })
           )}
         </div>
       )}

@@ -1220,6 +1220,7 @@ function addDividerComponent(
 }
 
 function addDiagramComponent(
+  pres: PptxGenJS,
   slide: PptxGenJS.Slide,
   cmp: DiagramComponent,
   x: number,
@@ -1374,6 +1375,89 @@ function addDiagramComponent(
         line: { type: 'none' },
       });
     }
+    return;
+  }
+
+  if (cmp.diagramType === 'column-chart') {
+    const baseHeights = [0.42, 0.72, 0.56, 0.92, 0.64, 0.8];
+    const gap = Math.min(0.2, w * 0.04);
+    const barW = Math.max(0.18, (w - gap * (n - 1) - 0.16) / n);
+    const baseY = y + h - 0.08;
+    const maxBarH = Math.max(0.3, h - 0.18);
+    slide.addShape('rect', {
+      x,
+      y: baseY,
+      w,
+      h: 0.025,
+      fill: { color: borderCol },
+      line: { type: 'none' },
+    });
+    for (let i = 0; i < n; i++) {
+      const bh = maxBarH * baseHeights[i % baseHeights.length];
+      slide.addShape('roundRect', {
+        x: x + 0.08 + i * (barW + gap),
+        y: baseY - bh,
+        w: barW,
+        h: bh,
+        rectRadius: 0.04,
+        fill: { color: pick(i) },
+        line: { type: 'none' },
+      });
+    }
+    return;
+  }
+
+  if (cmp.diagramType === 'bar-chart') {
+    const baseWidths = [0.48, 0.84, 0.62, 0.96, 0.7, 0.55];
+    const gap = Math.min(0.16, h * 0.06);
+    const barH = Math.max(0.16, (h - gap * (n - 1) - 0.12) / n);
+    const startX = x + 0.06;
+    const maxBarW = Math.max(0.3, w - 0.14);
+    slide.addShape('rect', {
+      x: startX,
+      y,
+      w: 0.025,
+      h,
+      fill: { color: borderCol },
+      line: { type: 'none' },
+    });
+    for (let i = 0; i < n; i++) {
+      const bw = maxBarW * baseWidths[i % baseWidths.length];
+      slide.addShape('roundRect', {
+        x: startX,
+        y: y + 0.06 + i * (barH + gap),
+        w: bw,
+        h: barH,
+        rectRadius: 0.04,
+        fill: { color: pick(i) },
+        line: { type: 'none' },
+      });
+    }
+    return;
+  }
+
+  if (cmp.diagramType === 'pie-chart') {
+    const baseWeights = [34, 24, 18, 12, 7, 5];
+    const values = Array.from({ length: n }, (_, i) => baseWeights[i % baseWeights.length]);
+    const labels = Array.from({ length: n }, (_, i) => String(i + 1));
+    const chartColors = Array.from({ length: n }, (_, i) => pick(i));
+    const size = Math.max(0.6, Math.min(w, h));
+    slide.addChart(
+      pres.ChartType.pie,
+      [{ name: 'Pie', labels, values }],
+      {
+        x: x + (w - size) / 2,
+        y: y + (h - size) / 2,
+        w: size,
+        h: size,
+        chartColors,
+        showTitle: false,
+        showLegend: false,
+        showValue: false,
+        showPercent: false,
+        showLabel: false,
+      }
+    );
     return;
   }
 
@@ -1683,7 +1767,7 @@ async function renderComponentsIntoRect(
         break;
       }
       case 'diagram':
-        addDiagramComponent(slide, cmp as DiagramComponent, innerX, cursorY, innerW, cmpH, brandKit);
+        addDiagramComponent(pres, slide, cmp as DiagramComponent, innerX, cursorY, innerW, cmpH, brandKit);
         break;
       case 'spacer': {
         const sp = cmp as SpacerComponent;

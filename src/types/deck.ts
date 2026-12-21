@@ -210,7 +210,15 @@ export interface DividerComponent {
   direction?: SplitDirection;
 }
 
-export type DiagramKind = 'list' | 'process' | 'cycle' | 'hierarchy' | 'pyramid';
+export type DiagramKind =
+  | 'list'
+  | 'process'
+  | 'cycle'
+  | 'hierarchy'
+  | 'pyramid'
+  | 'column-chart'
+  | 'bar-chart'
+  | 'pie-chart';
 
 export interface DiagramComponent {
   id: string;

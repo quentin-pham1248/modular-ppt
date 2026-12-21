@@ -45,6 +45,16 @@ export function cloneSubModuleTree(sm: SubModule): SubModule {
   };
 }
 
+/** Recursively clones a top-level Module tree with fresh unique IDs. */
+export function cloneModuleTree(mod: Module): Module {
+  return {
+    ...structuredClone(mod),
+    id: createId('mod'),
+    components: mod.components.map((c) => ({ ...structuredClone(c), id: createId('cmp') })),
+    subModules: mod.subModules?.map((child) => cloneSubModuleTree(child)),
+  };
+}
+
 /** Recursively counts all leaf components inside a Module or SubModule tree. */
 export function countModuleComponents(node: ModularNode): number {
   if (node.subModules && node.subModules.length > 0) {

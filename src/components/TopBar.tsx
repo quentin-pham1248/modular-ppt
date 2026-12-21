@@ -1,17 +1,27 @@
 import {
   Download,
   FileJson,
+  History,
   LayoutGrid,
+  LayoutTemplate,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Play,
+  Redo2,
+  Undo2,
   Upload,
 } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BrandKit } from '../types/deck';
+
+export interface HistorySummaryItem {
+  index: number;
+  label: string;
+  timestamp: string;
+}
 
 interface TopBarProps {
   deckTitle: string;
@@ -20,11 +30,19 @@ interface TopBarProps {
   isExporting: boolean;
   showLeftPanel: boolean;
   showRightPanel: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  historyItems: HistorySummaryItem[];
+  historyIndex: number;
+  onUndo: () => void;
+  onRedo: () => void;
+  onRestoreHistory: (index: number) => void;
   onToggleLeftPanel: () => void;
   onToggleRightPanel: () => void;
   onChangeDeckTitle: (title: string) => void;
   onChangeBrandKit: (brandKitId: string) => void;
   onOpenBrandKitModal: () => void;
+  onOpenTemplateModal: () => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
   onPreviewFullScreen: () => void;
@@ -38,17 +56,38 @@ export function TopBar({
   isExporting,
   showLeftPanel,
   showRightPanel,
+  canUndo,
+  canRedo,
+  historyItems,
+  historyIndex,
+  onUndo,
+  onRedo,
+  onRestoreHistory,
   onToggleLeftPanel,
   onToggleRightPanel,
   onChangeDeckTitle,
   onChangeBrandKit,
   onOpenBrandKitModal,
+  onOpenTemplateModal,
   onExportJson,
   onImportJson,
   onPreviewFullScreen,
   onExportPptx,
 }: TopBarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
+  const [showHistory, setShowHistory] = useState(false);
+
+  useEffect(() => {
+    if (!showHistory) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (historyRef.current && !historyRef.current.contains(e.target as Node)) {
+        setShowHistory(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    return () => window.removeEventListener('mousedown', handleOutside);
+  }, [showHistory]);
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 shadow-xs">
@@ -112,6 +151,90 @@ export function TopBar({
 
         <div className="h-6 w-px bg-slate-200" />
 
+        {/* Undo / Redo & History snapshots */}
+        <div ref={historyRef} className="relative flex items-center gap-1">
+          <button
+            type="button"
+            disabled={!canUndo}
+            onClick={onUndo}
+            title="Undo (Ctrl+Z)"
+            aria-label="Undo"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={!canRedo}
+            onClick={onRedo}
+            title="Redo (Ctrl+Y / Ctrl+Shift+Z)"
+            aria-label="Redo"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <Redo2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            title="Version history"
+            aria-label="Version history"
+            className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors ${
+              showHistory
+                ? 'border-teal-500 bg-teal-50 text-teal-800'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            <span className="hidden 2xl:inline">History</span>
+          </button>
+
+          {showHistory && (
+            <div className="absolute right-0 top-10 z-50 w-72 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-3 py-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  Version History ({historyItems.length})
+                </span>
+                <span className="text-[10px] text-slate-400">Click to restore</span>
+              </div>
+              <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto">
+                {[...historyItems].reverse().map((item) => {
+                  const isCurrent = item.index === historyIndex;
+                  const isFuture = item.index > historyIndex;
+                  return (
+                    <button
+                      key={`${item.index}-${item.timestamp}`}
+                      type="button"
+                      onClick={() => {
+                        onRestoreHistory(item.index);
+                        setShowHistory(false);
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
+                        isCurrent
+                          ? 'bg-teal-50 font-semibold text-teal-900'
+                          : isFuture
+                            ? 'text-slate-400 hover:bg-slate-50'
+                            : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="min-w-0 truncate">{item.label}</span>
+                      <span className="flex shrink-0 items-center gap-1.5 text-[10px]">
+                        {isCurrent && (
+                          <span className="rounded bg-teal-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                            Current
+                          </span>
+                        )}
+                        <span className="text-slate-400">{item.timestamp}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="h-6 w-px bg-slate-200" />
+
         {/* JSON backup / restore */}
         <input
           ref={fileInputRef}
@@ -124,6 +247,15 @@ export function TopBar({
             e.target.value = '';
           }}
         />
+        <button
+          type="button"
+          onClick={onOpenTemplateModal}
+          title="Slide templates"
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          <LayoutTemplate className="h-3.5 w-3.5 text-teal-600" />
+          <span className="hidden xl:inline">Templates</span>
+        </button>
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}

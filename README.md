@@ -23,18 +23,30 @@ Xây dựng bằng **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, 
   1. **Badges** — nhãn trạng thái theo tông màu
   2. **Big Icon** — biểu tượng lớn (`Small`, `Medium`, `Large`), chú thích đặt **`Bottom` / `Right`** dạng **`Short paragraph` / `Bullet list`** (đồng bộ `9px`, không in đậm)
   3. **Callout** — hộp kết luận nổi bật (`info`, `success`, `warning`, `danger`), tùy chọn **icon cùng dòng tiêu đề**, cố định độ cao dòng tiêu đề và hỗ trợ `**từ khóa**` (`9px`)
-  4. **Chart** — biểu đồ PowerPoint native (`bar`, `hbar`, `line`, `pie`, `donut`), **tự phóng to/thu nhỏ theo kích thước cell**
-  5. **Divider** — đường phân cách hướng **`Horizontal` / `Vertical`**, nhãn tùy chọn (`left` / `center`)
-  6. **Icon + Label** — icon kèm tiêu đề/mô tả, hỗ trợ **ẩn/hiện icon (`Show icon`)** và căn lề **`Left / Center / Right`**
-  7. **Image** — tải ảnh PNG/JPG/WebP/SVG, **tự phóng to/thu nhỏ theo kích thước cell**, chế độ `contain` / `cover` và chú thích
-  8. **Key-Value** — bảng thông tin 2–4 cột (cột đầu căn trái, **tất cả các cột sau căn phải**)
-  9. **KPI Card** — chỉ số, đơn vị, nhãn (`9px`), căn lề **`Left / Center / Right`** và tùy chọn **ẩn dòng xu hướng (`Up / Down / Flat / Hidden`)**
-  10. **Mini Steps** — quy trình 2–5 bước chạy ngang hoặc xếp dọc (mô tả màu xám đồng bộ cả 2 hướng)
+  4. **Chart** — biểu đồ PowerPoint native (`bar`, `hbar`, `line`, `pie`, `donut`), tùy chọn chữ trung tâm cho biểu đồ `donut`, **tự phóng to/thu nhỏ theo kích thước cell**
+  5. **Diagram** — sơ đồ trực quan 2–6 phần tử/lớp với 8 kiểu (`list`, `process`, `cycle`, `hierarchy`, `pyramid`, `column-chart`, `bar-chart`, `pie-chart`)
+  6. **Divider** — đường phân cách hướng **`Horizontal` / `Vertical`**, nhãn tùy chọn (`left` / `center`)
+  7. **Icon + Label** — icon kèm tiêu đề/mô tả, hỗ trợ **ẩn/hiện icon (`Show icon`)** và căn lề **`Left / Center / Right`**
+  8. **Image** — tải ảnh PNG/JPG/WebP/SVG, **tự phóng to/thu nhỏ theo kích thước cell**, chế độ `contain` / `cover` và chú thích
+  9. **Key-Value** — bảng thông tin 2–4 cột (cột đầu căn trái, **tất cả các cột sau căn phải**), tùy chỉnh **tỷ lệ độ rộng cột (`columnWeights`)**
+  10. **KPI Card** — chỉ số, đơn vị, nhãn (`9px`), căn lề **`Left / Center / Right`** và tùy chọn **ẩn dòng xu hướng (`Up / Down / Flat / Hidden`)**
   11. **Progress Bar** — thanh tiến độ theo tông màu
   12. **Spacer** — tạo khoảng đệm có chủ đích (`Small`, `Medium`, `Large`, `Custom`) kèm tùy chọn **mũi tên 4 hướng** (`Down / Up / Right / Left`)
-  13. **Table** — bảng dữ liệu hỗ trợ **căn lề từng cột**, **`Zebra striping`**, **`No vertical borders`** và **`Highlight row / col`**
+  13. **Table** — bảng dữ liệu hỗ trợ **căn lề từng cột**, **tỷ lệ độ rộng cột (`columnWeights`)**, **`Zebra striping`**, **`No vertical borders`** và **`Highlight row / col`**
   14. **Text** — hỗ trợ **`Bullet list`**, **`Numbered list`**, **`Short paragraph`** (`sm`, `md`, `lg`) và **highlight từ khóa** bằng cú pháp `**bold**`
-  15. **Timeline** — lộ trình 2–6 mốc thời gian (`Horizontal` / `Vertical`) kèm ngày, trạng thái (`Done / In progress / Upcoming`) và mô tả
+  15. **Timeline** — lộ trình/quy trình các bước (`Horizontal` / `Vertical`) kèm tùy chọn **ẩn/hiện nhãn ngày (`showDate`)**, trạng thái (`Done / In progress / Upcoming`) và mô tả
+
+- **Hoàn tác / Làm lại & Lịch sử phiên bản**
+  - Lưu tối đa **50 mốc lịch sử** gần nhất với nút **`Undo`**, **`Redo`** và menu **`History`** trên thanh công cụ để khôi phục nhanh trạng thái trước đó.
+  - Hỗ trợ phím tắt **`Ctrl+Z`**, **`Ctrl+Y` / `Ctrl+Shift+Z`**.
+
+- **Chọn nhiều & thao tác nhanh (Multi-select)**
+  - Cho phép chọn nhiều **component**, **cell** hoặc **module** trên canvas kèm thanh thao tác nhanh.
+  - Hỗ trợ phím tắt **`Ctrl+C`** (sao chép), **`Ctrl+V`** (dán), **`Delete`** (xóa) và **`Esc`** (bỏ chọn).
+
+- **Slide Templates (Mẫu slide tái sử dụng)**
+  - Nút **`Templates`** trên thanh công cụ cho phép lưu slide hiện tại thành mẫu, chèn lại mẫu (tự sinh ID mới) và xóa mẫu đã lưu.
+  - Danh sách mẫu được lưu cục bộ trong `localStorage` (`modular_pptx_templates_v1`).
 
 - **Xem trước toàn màn hình (Slideshow Preview)**
   - Nút **`Preview`** trên thanh công cụ mở chế độ trình chiếu toàn màn hình nền tối tương tự PowerPoint.
@@ -99,9 +111,9 @@ modular-ppt/
 ├── src/
 │   ├── main.tsx                # Khởi tạo React root
 │   ├── index.css               # Global styles & Tailwind CSS
-│   ├── App.tsx                 # Trạng thái workspace, thao tác slide/deck, focusTarget, Preview & PPTX
+│   ├── App.tsx                 # Trạng thái workspace, history undo/redo, multi-select, templates, Preview & PPTX
 │   ├── types/
-│   │   └── deck.ts             # Định nghĩa schema dữ liệu (15 component, align, borders...)
+│   │   └── deck.ts             # Định nghĩa schema dữ liệu (15 component, diagram, align, borders...)
 │   ├── core/                   # Logic nghiệp vụ thuần (không phụ thuộc DOM, có unit test)
 │   │   ├── defaults.ts         # Brand Kit mặc định, font an toàn và deck mẫu
 │   │   ├── layouts.ts          # Hệ tọa độ 16:9 & hàm chia tỷ lệ hình chữ nhật
@@ -109,12 +121,14 @@ modular-ppt/
 │   │   ├── densityCheck.ts     # Cảnh báo mật độ / tràn khung trên từng ô
 │   │   ├── icons.ts            # Danh sách icon & chuyển SVG sang PNG cho PPTX
 │   │   ├── pptxExporter.ts     # Bộ xuất tệp .pptx native tỷ lệ 16:9
-│   │   └── storage.ts          # Lưu localStorage & validate/import/export JSON
+│   │   ├── storage.ts          # Lưu localStorage & validate/import/export JSON
+│   │   └── templates.ts        # Lưu/tải Slide Templates & nhân bản slide kèm ID mới
 │   └── components/             # Các thành phần giao diện Studio
-│       ├── TopBar.tsx          # Thanh công cụ (Brand Kit, Import/Save, Preview, Export PPTX)
+│       ├── TopBar.tsx          # Thanh công cụ (Ẩn/hiện panel, Brand Kit, History, Templates, Preview, PPTX)
 │       ├── SlideSidebar.tsx    # Danh sách slide kéo-thả & thumbnail động
 │       ├── SlideCanvas.tsx     # Vùng vẽ/tương tác slide tỷ lệ 16:9
 │       ├── SlideShowModal.tsx  # Chế độ xem trước toàn màn hình (Slideshow)
+│       ├── TemplateModal.tsx   # Modal lưu, chèn và xóa Slide Templates
 │       ├── ModuleBlockView.tsx # Render đệ quy ô/ô con và 15 loại thành phần
 │       ├── InspectorPanel.tsx  # Slide Header, Layout, viền, Content Position & Add Component (A–Z)
 │       ├── ComponentEditors.tsx# Form chỉnh sửa cho 15 loại thành phần

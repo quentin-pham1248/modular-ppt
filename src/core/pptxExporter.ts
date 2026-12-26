@@ -1,4 +1,5 @@
 import PptxGenJS from 'pptxgenjs';
+import { parseRichText } from './richText';
 import type {
   BadgesComponent,
   BigIconComponent,
@@ -164,15 +165,17 @@ function parseBoldRuns(
   raw: string,
   baseOptions: Record<string, unknown>
 ): PptxGenJS.TextProps[] {
-  const parts = raw.split(/(\*\*[^*]+\*\*)/g).filter((p) => p.length > 0);
-  if (parts.length === 0) return [{ text: raw, options: baseOptions }];
-  return parts.map((part) => {
-    const isBold = part.startsWith('**') && part.endsWith('**') && part.length > 4;
-    return {
-      text: isBold ? part.slice(2, -2) : part,
-      options: isBold ? { ...baseOptions, bold: true } : { ...baseOptions },
-    };
-  });
+  const segments = parseRichText(raw);
+  if (segments.length === 0) return [{ text: raw, options: baseOptions }];
+  return segments.map((seg) => ({
+    text: seg.text,
+    options: {
+      ...baseOptions,
+      ...(seg.bold ? { bold: true } : {}),
+      ...(seg.italic ? { italic: true } : {}),
+      ...(seg.highlight ? { highlight: 'FEF08A' } : {}),
+    },
+  }));
 }
 
 function addTextComponent(
@@ -1856,8 +1859,8 @@ async function renderModuleToPptx(
   const bottomLimit = rect.y + rect.h - (depth === 0 ? 0.12 : 0.07);
 
   if (mod.showTitle !== false && mod.title.trim()) {
-    const titleFontSize = depth === 0 ? 12 : depth === 1 ? 10 : 8.5;
-    const titleH = depth === 0 ? 0.3 : depth === 1 ? 0.23 : 0.2;
+    const titleFontSize = 10;
+    const titleH = 0.24;
     slide.addText(mod.title, {
       x: innerX,
       y: cursorY,
@@ -1876,12 +1879,12 @@ async function renderModuleToPptx(
     slide.addShape('rect', {
       x: innerX,
       y: cursorY,
-      w: Math.min(innerW, depth === 0 ? 0.85 : 0.48),
+      w: Math.min(innerW, 0.7),
       h: 0.018,
       fill: { color: stripHash(brandKit.colors.accent) },
       line: { type: 'none' },
     });
-    cursorY += depth === 0 ? 0.1 : 0.06;
+    cursorY += 0.08;
   }
 
   // Recursive nested sub-modules (vertical or horizontal)
@@ -1893,13 +1896,40 @@ async function renderModuleToPptx(
       h: Math.max(0.25, bottomLimit - cursorY),
     };
     const gap = depth === 0 ? 0.1 : 0.07;
+    const dir = mod.subDirection ?? 'vertical';
     const subRects = splitRectByWeights(
       innerRect,
       mod.subModules.map((sm) => sm.weight ?? 1),
-      mod.subDirection ?? 'vertical',
+      dir,
       gap
     );
     for (let i = 0; i < mod.subModules.length; i++) {
+      if (mod.showSubDividers && i > 0) {
+        const prev = subRects[i - 1];
+        const curr = subRects[i];
+        const thickness = 0.012;
+        if (dir === 'horizontal') {
+          const midX = (prev.x + prev.w + curr.x) / 2 - thickness / 2;
+          slide.addShape('rect', {
+            x: midX,
+            y: innerRect.y,
+            w: thickness,
+            h: innerRect.h,
+            fill: { color: stripHash(brandKit.colors.border) },
+            line: { type: 'none' },
+          });
+        } else {
+          const midY = (prev.y + prev.h + curr.y) / 2 - thickness / 2;
+          slide.addShape('rect', {
+            x: innerRect.x,
+            y: midY,
+            w: innerRect.w,
+            h: thickness,
+            fill: { color: stripHash(brandKit.colors.border) },
+            line: { type: 'none' },
+          });
+        }
+      }
       await renderModuleToPptx(pres, slide, mod.subModules[i], subRects[i], brandKit, depth + 1);
     }
     return;
@@ -1985,14 +2015,16 @@ async function renderSlideToPptx(
 
   // Subtitle
   if (slideData.subtitle.trim()) {
-    slide.addText(slideData.subtitle, {
+    const subtitleRuns = parseBoldRuns(slideData.subtitle, {
+      fontFace: brandKit.fonts.body,
+      fontSize: 10.5,
+      color: stripHash(brandKit.colors.mutedText),
+    });
+    slide.addText(subtitleRuns, {
       x: BODY_LEFT,
       y: 1.1,
       w: BODY_WIDTH,
       h: 0.28,
-      fontFace: brandKit.fonts.body,
-      fontSize: 10.5,
-      color: stripHash(brandKit.colors.mutedText),
       margin: [0, 0, 0, 0],
     });
   }

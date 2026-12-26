@@ -1,3 +1,5 @@
+import { Fragment, type ReactNode } from 'react';
+import { parseRichText } from '../core/richText';
 import {
   DndContext,
   closestCenter,
@@ -49,16 +51,23 @@ import {
 } from 'lucide-react';
 
 function renderRichText(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return (
-        <strong key={idx} className="font-bold">
-          {part.slice(2, -2)}
-        </strong>
+  const segments = parseRichText(text);
+  return segments.map((seg, idx) => {
+    let node: ReactNode = seg.text;
+    if (seg.italic) {
+      node = <em className="italic">{node}</em>;
+    }
+    if (seg.bold) {
+      node = <strong className="font-bold">{node}</strong>;
+    }
+    if (seg.highlight) {
+      node = (
+        <mark className="rounded-xs bg-amber-200/85 px-0.5 text-inherit">
+          {node}
+        </mark>
       );
     }
-    return <span key={idx}>{part}</span>;
+    return <Fragment key={idx}>{node}</Fragment>;
   });
 }
 
@@ -470,11 +479,11 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
               className="text-[17px] font-bold leading-none tracking-tight"
               style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
             >
-              {k.value}
+              {renderRichText(k.value)}
             </span>
             {k.unit && (
               <span className="text-[9px] font-medium" style={{ color: brandKit.colors.mutedText }}>
-                {k.unit}
+                {renderRichText(k.unit)}
               </span>
             )}
           </div>
@@ -482,7 +491,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
             className={`mt-0.5 text-[9px] leading-tight ${isCentered ? '' : isRight ? 'pr-1' : 'pl-1'}`}
             style={{ color: brandKit.colors.text }}
           >
-            {k.label}
+            {renderRichText(k.label)}
           </div>
           {k.showTrend !== false && k.trendText && (
             <div
@@ -492,7 +501,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
               style={{ color: trendColor }}
             >
               <TrendIcon className="h-2.5 w-2.5" />
-              <span>{k.trendText}</span>
+              <span>{renderRichText(k.trendText)}</span>
             </div>
           )}
         </div>
@@ -541,7 +550,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                         borderLeft: !hideV && i > 0 ? `1px solid ${brandKit.colors.border}55` : undefined,
                       }}
                     >
-                      {h}
+                      {renderRichText(h)}
                     </th>
                   );
                 })}
@@ -579,7 +588,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                             borderLeft: !hideV && ci > 0 ? `1px solid ${brandKit.colors.border}` : undefined,
                           }}
                         >
-                          {row[ci] ?? ''}
+                          {renderRichText(row[ci] ?? '')}
                         </td>
                       );
                     })}
@@ -609,7 +618,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
           )}
           {img.caption && (
             <p className="shrink-0 text-center text-[8.5px] italic" style={{ color: brandKit.colors.mutedText }}>
-              {img.caption}
+              {renderRichText(img.caption)}
             </p>
           )}
         </div>
@@ -647,11 +656,11 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
           )}
           <div className="min-w-0">
             <div className="text-[10px] font-bold leading-tight" style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}>
-              {il.title}
+              {renderRichText(il.title)}
             </div>
             {il.description && (
               <div className="mt-0.5 text-[9px] leading-snug" style={{ color: brandKit.colors.text }}>
-                {il.description}
+                {renderRichText(il.description)}
               </div>
             )}
           </div>
@@ -743,7 +752,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   style={{ color: brandKit.colors.text }}
                 >
                   {bullets.map((b, i) => (
-                    <li key={i}>{b}</li>
+                    <li key={i}>{renderRichText(b)}</li>
                   ))}
                 </ul>
               ) : (
@@ -751,7 +760,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   className="whitespace-pre-wrap text-[9px] leading-snug"
                   style={{ color: brandKit.colors.text, fontFamily: brandKit.fonts.body }}
                 >
-                  {bi.caption}
+                  {renderRichText(bi.caption)}
                 </div>
               )}
             </div>
@@ -787,7 +796,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   className="text-[10px] font-bold uppercase tracking-wider leading-none"
                   style={{ color: toneMap.label, fontFamily: brandKit.fonts.heading }}
                 >
-                  {co.label}
+                  {renderRichText(co.label)}
                 </div>
               )}
             </div>
@@ -818,10 +827,10 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
               <div key={idx} className="space-y-0.5">
                 <div className="flex items-center justify-between gap-2 text-[9px]">
                   <span className="truncate font-medium" style={{ color: brandKit.colors.text }}>
-                    {item.label}
+                    {renderRichText(item.label)}
                   </span>
                   <span className="shrink-0 font-bold" style={{ color: brandKit.colors.primary }}>
-                    {item.displayText?.trim() || `${Math.round(pct)}%`}
+                    {item.displayText?.trim() ? renderRichText(item.displayText) : `${Math.round(pct)}%`}
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
@@ -856,7 +865,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                 className="inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-bold leading-none"
                 style={{ backgroundColor: colors.bg, color: colors.fg, borderColor: colors.bd }}
               >
-                {item.text}
+                {renderRichText(item.text)}
               </span>
             );
           })}
@@ -883,7 +892,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   transform: 'rotate(180deg)',
                 }}
               >
-                {dv.label}
+                {renderRichText(dv.label ?? '')}
               </span>
             )}
             <div className="w-px flex-1" style={{ backgroundColor: brandKit.colors.border }} />
@@ -900,7 +909,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
               className="shrink-0 text-[9px] font-bold uppercase tracking-wider"
               style={{ color: brandKit.colors.mutedText, fontFamily: brandKit.fonts.heading }}
             >
-              {dv.label}
+              {renderRichText(dv.label ?? '')}
             </span>
           )}
           <div className="h-px flex-1" style={{ backgroundColor: brandKit.colors.border }} />
@@ -941,19 +950,19 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                       className="shrink-0 text-[10px] font-bold uppercase"
                       style={{ color: dotColor(item.status), fontFamily: brandKit.fonts.heading }}
                     >
-                      {item.date}
+                      {renderRichText(item.date)}
                     </span>
                   )}
                   <span
                     className="truncate text-[10px] font-bold leading-tight"
                     style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
                   >
-                    {item.title}
+                    {renderRichText(item.title)}
                   </span>
                 </div>
                 {item.description && (
                   <div className="text-[9px] leading-snug" style={{ color: brandKit.colors.mutedText }}>
-                    {item.description}
+                    {renderRichText(item.description)}
                   </div>
                 )}
               </div>
@@ -978,7 +987,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                     className="mb-1 text-[10px] font-bold uppercase leading-none"
                     style={{ color: dotColor(item.status), fontFamily: brandKit.fonts.heading }}
                   >
-                    {item.date}
+                    {renderRichText(item.date)}
                   </span>
                 )}
                 <span
@@ -989,11 +998,11 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   className="mt-1 line-clamp-2 text-[10px] font-bold leading-tight"
                   style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
                 >
-                  {item.title}
+                  {renderRichText(item.title)}
                 </div>
                 {item.description && (
                   <div className="mt-0.5 line-clamp-2 text-[9px] leading-snug" style={{ color: brandKit.colors.mutedText }}>
-                    {item.description}
+                    {renderRichText(item.description)}
                   </div>
                 )}
               </div>
@@ -1024,7 +1033,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                 className="min-w-0 truncate text-left font-medium"
                 style={{ color: brandKit.colors.mutedText }}
               >
-                {row.key}
+                {renderRichText(row.key)}
               </span>
               {Array.from({ length: valColCount }).map((_, ci) => (
                 <span
@@ -1032,7 +1041,7 @@ function ComponentPreview({ cmp, brandKit }: { cmp: SlideComponent; brandKit: Br
                   className="min-w-0 truncate text-right font-bold"
                   style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
                 >
-                  {row.values[ci] ?? ''}
+                  {renderRichText(row.values[ci] ?? '')}
                 </span>
               ))}
             </div>
@@ -1438,14 +1447,14 @@ function SubModuleNode({
       </button>
 
       {sub.showTitle !== false && sub.title.trim() && (
-        <div className="mb-0.5 shrink-0 pr-4">
+        <div className="mb-1 shrink-0 pr-4">
           <div
-            className={`truncate font-bold leading-tight ${depth >= 2 ? 'text-[8.5px]' : 'text-[9.5px]'}`}
+            className="truncate text-[10px] font-bold leading-tight"
             style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
           >
             {sub.title}
           </div>
-          <div className="mt-0.5 h-[1.5px] w-5 rounded-full" style={{ backgroundColor: brandKit.colors.accent }} />
+          <div className="mt-0.5 h-[2px] w-7 rounded-full" style={{ backgroundColor: brandKit.colors.accent }} />
         </div>
       )}
 
@@ -1468,21 +1477,32 @@ function SubModuleNode({
                   : verticalListSortingStrategy
               }
             >
-              {sub.subModules!.map((child) => (
-                <SubModuleNode
-                  key={child.id}
-                  sub={child}
-                  brandKit={brandKit}
-                  parentSelected={parentSelected}
-                  selectedSubModuleId={selectedSubModuleId}
-                  multiSelection={multiSelection}
-                  scale={scale}
-                  onSelectParent={onSelectParent}
-                  onSelectSubModule={onSelectSubModule}
-                  onSelectComponent={onSelectComponent}
-                  onReorderSubModules={onReorderSubModules}
-                  depth={depth + 1}
-                />
+              {sub.subModules!.map((child, idx) => (
+                <Fragment key={child.id}>
+                  {sub.showSubDividers && idx > 0 && (
+                    <div
+                      className={
+                        childDirection === 'horizontal'
+                          ? 'w-px shrink-0 self-stretch'
+                          : 'h-px w-full shrink-0'
+                      }
+                      style={{ backgroundColor: brandKit.colors.border }}
+                    />
+                  )}
+                  <SubModuleNode
+                    sub={child}
+                    brandKit={brandKit}
+                    parentSelected={parentSelected}
+                    selectedSubModuleId={selectedSubModuleId}
+                    multiSelection={multiSelection}
+                    scale={scale}
+                    onSelectParent={onSelectParent}
+                    onSelectSubModule={onSelectSubModule}
+                    onSelectComponent={onSelectComponent}
+                    onReorderSubModules={onReorderSubModules}
+                    depth={depth + 1}
+                  />
+                </Fragment>
               ))}
             </SortableContext>
           </DndContext>
@@ -1659,7 +1679,7 @@ export function ModuleBlockView({
       {module.showTitle !== false && module.title.trim() && (
         <div className="mb-1 shrink-0 pr-6">
           <div
-            className="truncate text-[11px] font-bold leading-tight"
+            className="truncate text-[10px] font-bold leading-tight"
             style={{ color: brandKit.colors.primary, fontFamily: brandKit.fonts.heading }}
           >
             {module.title}
@@ -1687,21 +1707,32 @@ export function ModuleBlockView({
                   : verticalListSortingStrategy
               }
             >
-              {module.subModules!.map((sub) => (
-                <SubModuleNode
-                  key={sub.id}
-                  sub={sub}
-                  brandKit={brandKit}
-                  parentSelected={isSelected}
-                  selectedSubModuleId={selectedSubModuleId}
-                  multiSelection={multiSelection}
-                  scale={scale}
-                  onSelectParent={() => onSelect(false)}
-                  onSelectSubModule={onSelectSubModule}
-                  onSelectComponent={onSelectComponent}
-                  onReorderSubModules={onReorderSubModules}
-                  depth={1}
-                />
+              {module.subModules!.map((sub, idx) => (
+                <Fragment key={sub.id}>
+                  {module.showSubDividers && idx > 0 && (
+                    <div
+                      className={
+                        subDirection === 'horizontal'
+                          ? 'w-px shrink-0 self-stretch'
+                          : 'h-px w-full shrink-0'
+                      }
+                      style={{ backgroundColor: brandKit.colors.border }}
+                    />
+                  )}
+                  <SubModuleNode
+                    sub={sub}
+                    brandKit={brandKit}
+                    parentSelected={isSelected}
+                    selectedSubModuleId={selectedSubModuleId}
+                    multiSelection={multiSelection}
+                    scale={scale}
+                    onSelectParent={() => onSelect(false)}
+                    onSelectSubModule={onSelectSubModule}
+                    onSelectComponent={onSelectComponent}
+                    onReorderSubModules={onReorderSubModules}
+                    depth={1}
+                  />
+                </Fragment>
               ))}
             </SortableContext>
           </DndContext>

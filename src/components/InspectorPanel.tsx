@@ -322,6 +322,7 @@ export function InspectorPanel({
       contentAlign: nextRoot.contentAlign,
       contentVAlign: nextRoot.contentVAlign,
       hideBorder: nextRoot.hideBorder,
+      showSubDividers: nextRoot.showSubDividers,
     });
   }
 
@@ -423,6 +424,7 @@ export function InspectorPanel({
       contentAlign: nextRoot.contentAlign,
       contentVAlign: nextRoot.contentVAlign,
       hideBorder: nextRoot.hideBorder,
+      showSubDividers: nextRoot.showSubDividers,
     });
     onSelectModule(root.id);
     if (nextRoot.subModules && nextRoot.subModules.length > 0) {
@@ -441,6 +443,7 @@ export function InspectorPanel({
       components: merged.components,
       subModules: undefined,
       subDirection: undefined,
+      showSubDividers: undefined,
     });
     onSelectModule(root.id);
     onSelectSubModule(null);
@@ -1170,6 +1173,32 @@ export function InspectorPanel({
                           </button>
                         )}
                       </div>
+                      {children.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateActiveNode((n) => ({
+                              ...n,
+                              showSubDividers: !n.showSubDividers,
+                            }))
+                          }
+                          className={`inline-flex w-full items-center justify-center gap-1 rounded border px-2 py-1 text-[10px] font-medium transition-colors ${
+                            activeNode.showSubDividers
+                              ? 'border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {activeNode.showSubDividers ? (
+                            <>
+                              <Eye className="h-3 w-3" /> Cell dividers: On
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="h-3 w-3" /> Cell dividers: Off
+                            </>
+                          )}
+                        </button>
+                      )}
                       {(() => {
                         const anyVisible = children.some((c) => c.showTitle !== false);
                         return (

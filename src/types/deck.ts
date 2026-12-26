@@ -312,6 +312,8 @@ export interface SubModule {
   contentVAlign?: VerticalAlign;
   /** Hide outer border of this cell (defaults to false) */
   hideBorder?: boolean;
+  /** Show divider lines between child cells (defaults to false) */
+  showSubDividers?: boolean;
 }
 
 export interface Module {
@@ -331,6 +333,8 @@ export interface Module {
   contentVAlign?: VerticalAlign;
   /** Hide outer border of this module/layout (defaults to false) */
   hideBorder?: boolean;
+  /** Show divider lines between child cells (defaults to false) */
+  showSubDividers?: boolean;
 }
 
 export type ModularNode = Module | SubModule;

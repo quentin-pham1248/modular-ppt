@@ -8,7 +8,8 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, rectSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { parseRichText } from '../core/richText';
 import type { BrandKit, Module, Slide } from '../types/deck';
 import {
   BODY_LEFT,
@@ -260,7 +261,19 @@ export function SlideCanvas({
             </h2>
             {slide.subtitle.trim() && (
               <p className="mt-0.5 truncate text-[11px]" style={{ color: brandKit.colors.mutedText }}>
-                {slide.subtitle}
+                {parseRichText(slide.subtitle).map((seg, idx) => {
+                  let node: ReactNode = seg.text;
+                  if (seg.italic) node = <em className="italic">{node}</em>;
+                  if (seg.bold) node = <strong className="font-bold">{node}</strong>;
+                  if (seg.highlight) {
+                    node = (
+                      <mark className="rounded-xs bg-amber-200/85 px-0.5 text-inherit">
+                        {node}
+                      </mark>
+                    );
+                  }
+                  return <Fragment key={idx}>{node}</Fragment>;
+                })}
               </p>
             )}
           </div>
